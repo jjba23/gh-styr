@@ -34,8 +34,10 @@
   #:use-module (srfi srfi-13)
   #:export (gh-program api-argv
                        api-body-argv
+                       api-pages-argv
                        gh-json
                        gh-send!
+                       all-repositories
                        repository-state
                        repository-topics
                        patch-repository!
@@ -61,6 +63,13 @@
         path
         "--input"
         file))
+
+(define (api-pages-argv path)
+  "Return the argv a read of every page of PATH is run with, as one array.
+
+`--paginate' asks for the pages and `--slurp' makes them one JSON array rather
+than a run of arrays glued together, which is the only form a reader can parse."
+  (list (gh-program) "api" "--paginate" "--slurp" path))
 
 ;;; RUNNING ONE
 
@@ -147,6 +156,24 @@ difference worth naming once rather than remembering at every call site."
   (let ((answer (gh-json "GET"
                          (format #f "/repos/~a/topics" full-name))))
     (json-array (assoc-ref answer "names"))))
+
+(define (page-entries page)
+  "Return PAGE, one answer of a paginated read, as a list of its entries."
+  (if (vector? page)
+      (vector->list page)
+      (list page)))
+
+(define (all-repositories)
+  "Return every repository the token can see, as the alists GitHub answers with.
+
+`/user/repos' is the endpoint that lists them the way the token sees them:
+public, private, owned, in an organisation and borrowed as a collaborator, which
+is what makes the file a snapshot of an account rather than of a search.  The
+pages come back as an array of arrays, so the entries are one level down."
+  (append-map page-entries
+              (json-array (parse-json (run-request (api-pages-argv
+                                                    "/user/repos?per_page=100&sort=full_name")
+                                                   "GET" "/user/repos")))))
 
 ;;; THE TWO REQUESTS THAT CLOSE A DIFFERENCE
 

@@ -44,6 +44,13 @@ case " $args " in
 esac
 
 case "$args" in
+    *"/user/repos"*)
+        # The listing is one page of repositories.  `--paginate --slurp'
+        # answers an array of pages, and the listing leaves out the merge
+        # settings a single repository carries, which is what makes a
+        # snapshot that read only the listing wrong.
+        cat "$here/user-repos.json"
+        ;;
     *"--method PUT"*"/topics"*)
         printf '{"names": []}\n'
         ;;

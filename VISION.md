@@ -7,7 +7,7 @@ and which refusals are worth keeping.
 
 ## Where gh-styr is today
 
-Seven modules under `src/gh-styr/`, about a thousand lines of Guile 3, MIT
+Eight modules under `src/gh-styr/`, about a thousand lines of Guile 3, MIT
 licensed, with no build step. It configures repositories that already exist: a
 `PATCH` of the settings a file names, and a `PUT` of its topics, through the
 `gh` the operator has already signed in.
@@ -33,11 +33,14 @@ What exists and is tested:
 - **A suite that answers offline.** `gh-program` is a parameter; the transport
   specs point it at a fake `gh` in `test/fixtures/`, so a spec asserts on the
   exact argv and body a run would send, without a network and without a token.
+- **A file made from what exists.** `fetch` reads every repository the token can
+  see and writes it as a configuration, every setting stated, so a file can
+  start from the account as it is rather than from what somebody remembers. The
+  written file plans clean: what it says is what the forge holds.
 
 What it does not do is stated as plainly. It does not create, delete, rename or
 transfer a repository. It does not touch branch protection, rulesets, labels,
-collaborators, files, releases or actions permissions. It does not read a
-repository's current settings back into a file for you.
+collaborators, files, releases or actions permissions.
 
 ## The vision
 
@@ -69,10 +72,9 @@ repository's current settings back into a file for you.
   creating, updating and deleting. Deletion is the hard part: a repository
   accumulates labels nobody declared, and removing them is a decision a file
   should make explicitly.
-- **Adopting a repository.** `gh-styr fetch` writing the live settings of a
-  repository as a `repository` form, so a file can start from what is there
-  rather than from what somebody remembers. The hard part is that a printed
-  file is a file somebody will edit, so what it prints has to be worth reading.
+- **Adopting a whole account at once.** `fetch` writes one file from every
+  repository the token can see; what it does not yet do is the same for the
+  settings that are not per repository, below.
 - **Creating repositories.** `gh repo create` is one line away, which is why
   this is not built: a program that creates is a program that deletes, and the
   refusal to touch a repository that does not exist is what keeps a typo in a
@@ -113,8 +115,8 @@ in a sitting, is checked as it is written, and answers with a diff.
 ## Closing
 
 The in-scope items are ordered by what a repository needs next: branch
-protection, then labels, then adopting a file from what exists. The design
-question in the vision — whether a file is a patch or a whole truth — decides
-the shape of all three, and deserves an answer before a patch.
+protection, then labels. The design question in the vision — whether a file is
+a patch or a whole truth — decides the shape of both, and deserves an answer
+before a patch.
 
 *This document describes intent, not commitments.*

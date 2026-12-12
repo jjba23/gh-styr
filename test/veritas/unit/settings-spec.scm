@@ -55,6 +55,13 @@
                (assert-error (lambda ()
                                (expand-settings '((squash-merge-commit-title . squishy))))
                              #:name "a word outside the vocabulary"))
+         (test "a field the table grew is a boolean like the rest"
+               (assert-equal #:expect '((allow-forking? . #t))
+                             #:got (expand-settings '((allow-forking? . #t))))
+               (assert-equal #:expect '((web-commit-signoff-required? . #f))
+                             #:got (expand-settings '((web-commit-signoff-required? . #f))))
+               (assert-equal #:expect '((is-template? . #t))
+                             #:got (expand-settings '((is-template? . #t)))))
          (test "a setting that is not declared is not in the answer"
                (assert-equal #:expect '()
                              #:got (expand-settings '())))))
@@ -144,6 +151,25 @@
                           #:got (decode-setting (setting 'secret-scanning-push-protection?)
                                                 '())
                           #:name "a forge that reports nothing has it off"))
+         (test "a field the table grew reads as a boolean"
+               (assert-eq #:expect #t
+                          #:got (decode-setting (setting 'allow-forking?)
+                                                '(("allow_forking" . #t))))
+               (assert-eq #:expect #f
+                          #:got (decode-setting (setting 'web-commit-signoff-required?)
+                                                '())))
+         (test "a cleared field reads as #f however the forge spells it"
+               (assert-eq #:expect #f
+                          #:got (decode-setting (setting 'description)
+                                                '(("description" . ""))))
+               (assert-eq #:expect #f
+                          #:got (decode-setting (setting 'homepage)
+                                                '())
+                          #:name "a key the answer omits")
+               (assert-equal #:expect '((description . #f))
+                             #:got (expand-settings '((description . "")))
+                             #:name
+                             "and a file that writes \"\" means what #f means"))
          (test "an enum reads back as its own word"
                (assert-equal #:expect 'pr-title
                              #:got (decode-setting (setting 'squash-merge-commit-title)

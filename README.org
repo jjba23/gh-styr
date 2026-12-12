@@ -37,6 +37,7 @@ what the forge actually holds, and applies the difference.
 #+end_src
 
 #+begin_src sh
+gh-styr fetch    # write every repository you can see as a file
 gh-styr plan     # what differs from the file
 gh-styr apply    # make it so
 gh-styr check    # exit 1 when a repository drifted
@@ -152,10 +153,13 @@ repositories is a file that changes one key.
 | `#:homepage`                              | `homepage`                                          | string; `""` or `#f` clears it                   |
 | `#:private?`                              | `private`                                           | `#t` or `#f`                                     |
 | `#:archived?`                             | `archived`                                          | `#t` or `#f`                                     |
+| `#:is-template?`                          | `is_template`                                       | `#t` or `#f`                                     |
 | `#:has-issues?`                           | `has_issues`                                        | `#t` or `#f`                                     |
 | `#:has-wiki?`                             | `has_wiki`                                          | `#t` or `#f`                                     |
 | `#:has-projects?`                         | `has_projects`                                      | `#t` or `#f`                                     |
 | `#:has-discussions?`                      | `has_discussions`                                   | `#t` or `#f`                                     |
+| `#:allow-forking?`                        | `allow_forking`                                     | `#t` or `#f`                                     |
+| `#:web-commit-signoff-required?`          | `web_commit_signoff_required`                       | `#t` or `#f`                                     |
 | `#:allow-merge-commit?`                   | `allow_merge_commit`                                | `#t` or `#f`                                     |
 | `#:allow-squash-merge?`                   | `allow_squash_merge`                                | `#t` or `#f`                                     |
 | `#:allow-rebase-merge?`                   | `allow_rebase_merge`                                | `#t` or `#f`                                     |
@@ -166,6 +170,11 @@ repositories is a file that changes one key.
 | `#:merge-commit-message`                  | `merge_commit_message`                              | `pr-title`, `pr-body`, `blank`                   |
 | `#:secret-scanning?`                      | `security_and_analysis.secret_scanning`             | `#t` or `#f`                                     |
 | `#:secret-scanning-push-protection?`      | `security_and_analysis.secret_scanning_push_protection` | `#t` or `#f`                                 |
+
+A string key is cleared by writing `""` or `#f`, and the two are the same
+answer: GitHub reports the empty string back for a field cleared either way, so
+both read as `#f` and a file that clears a description does not drift against
+it.  `fetch` writes the cleared spelling, `#f`, for both.
 
 ** Topics
 
@@ -218,13 +227,43 @@ second as an `apply` can report a setting that has already moved.  Running it
 again is the answer; gh-styr has no retry of its own, because a program that
 retries a comparison can hide the difference it exists to report.
 
+** `fetch`
+
+`fetch` is the same reading turned around: it writes the file instead of
+comparing against it.
+
+#+begin_src sh
+gh-styr fetch                        # ~/gh-styr.scm
+gh-styr fetch --output ~/mine.scm    # somewhere else
+gh-styr fetch --force                # write over what is there
+#+end_src
+
+`GET /user/repos` lists every repository the token can see — public and
+private, owned, in an organisation, borrowed as a collaborator — a page at a
+time.  Each one is then read the way `plan` reads it: the settings from its own
+`GET /repos/OWNER/NAME`, because the listing leaves the merge settings out, and
+the topics from their own endpoint.
+
+The file states every setting gh-styr manages, for every repository, and its
+topics last.  Nothing is left to a default a reader would have to go and look
+up, so `plan` over the file you just wrote reports no drift and `apply` sends
+nothing: the file says what the forge holds.
+
+An existing file is refused unless `--force` is given.  The first snapshot is a
+file a person then edits — dropping a repository, turning sixty identical
+`#:has-wiki? #f` lines into a `defaults` form — and a fetch that wrote over it
+without being asked would throw that work away.  What was edited is still a
+configuration: every key written is a key managed, and every key deleted is one
+left as it is on the forge.
+
 * Requirements
 
 - GNU Guile 3.0 or later.
 - `guile-json` and `guile-config` (both in Guix and in most distributions).
 - `gh`, authenticated (`gh auth login`), with a token that can administer every
   repository the file names.  The `repo` scope is enough for repository
-  settings; the security analysis toggles need admin rights on that repository.
+  settings, and it is what lets `fetch` see the private ones; the security
+  analysis toggles need admin rights on that repository.
 
 * Development
 

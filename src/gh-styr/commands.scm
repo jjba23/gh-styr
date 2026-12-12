@@ -8,7 +8,8 @@
 ;; The three questions the program answers: what differs, change it, and does
 ;; anything differ.  They are the same two requests and the same comparison in
 ;; a different order, so they live together and differ only in what they do
-;; with the answer.
+;; with the answer.  `fetch' is that reading turned around: it writes the file
+;; the other three would compare against.
 ;;
 ;; Each returns an exit status rather than exiting, because a status is what
 ;; the command line has to answer with and a procedure that exits cannot be
@@ -25,7 +26,8 @@
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
-  #:export (plan-config apply-config check-config))
+  #:use-module (gh-styr snapshot)
+  #:export (plan-config apply-config check-config snapshot-config))
 
 (define (repository-plan repository)
   "Return the changes REPOSITORY needs, from the two questions a plan asks."
@@ -96,3 +98,34 @@ questions of each and writes to the ones that drifted."
 (define (check-config config)
   "Print the difference, and answer 1 when any repository drifted."
   (if (zero? (report config)) 0 1))
+
+(define (snapshot-config output force?)
+  "Write every repository this account can see to OUTPUT, as a configuration.
+
+The file is one `repository' form per repository, with every setting the forge
+reports and the topics of their own endpoint, so loading it and planning over
+it finds nothing to change.  An existing OUTPUT is refused unless FORCE? is
+true: a first run writes a file a person then edits, and a snapshot that wrote
+over it silently would throw those edits away."
+  (when (and (not force?)
+             (file-exists? output))
+    (error (format #f
+            "gh-styr: ~a is already there; pass --force to write over it"
+            output)))
+  (let ((repositories (all-repositories)))
+    (when (null? repositories)
+      (error "gh-styr: the token sees no repository; nothing was written"))
+    (let ((declarations (map (lambda (repository)
+                               (let ((name (assoc-ref repository "full_name")))
+                                 ;; The listing leaves out the merge settings,
+                                 ;; so each repository is asked for the answer
+                                 ;; a plan compares against.
+                                 (declaration name
+                                              (repository-state name)
+                                              (repository-topics name))))
+                             repositories)))
+      (call-with-output-file output
+        (lambda (port)
+          (display (snapshot-text declarations) port)))
+      (format #t "~a repositories written to ~a~%"
+              (length declarations) output) 0)))

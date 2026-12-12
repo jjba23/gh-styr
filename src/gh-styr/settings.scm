@@ -100,6 +100,15 @@
         (make-setting 'has-discussions?
                       '("has_discussions")
                       'boolean)
+        (make-setting 'is-template?
+                      '("is_template")
+                      'boolean)
+        (make-setting 'allow-forking?
+                      '("allow_forking")
+                      'boolean)
+        (make-setting 'web-commit-signoff-required?
+                      '("web_commit_signoff_required")
+                      'boolean)
         (make-setting 'allow-merge-commit?
                       '("allow_merge_commit")
                       'boolean)
@@ -198,7 +207,11 @@ field rather than keeping the old text."
        (unless (or (string? value)
                    (eq? value #f))
          (fail "~s takes a string, or #f to clear it, got ~s" key value))
-       value)
+       ;; `""` and `#f` are the same answer -- "there is nothing here" -- and
+       ;; GitHub reports the empty string back for a field cleared with either,
+       ;; so both are kept as the one spelling a comparison can recognise.
+       (if (and (string? value)
+                (string-null? value)) #f value))
       ((squash-title)
        (check-word squash-merge-commit-titles key value))
       ((merge-message)
@@ -288,7 +301,10 @@ word this version has not read yet."
 
 LIVE is the answer `GET /repos/OWNER/NAME' gave, and a key it does not carry is
 `#f': a field the answer omits is a field that is not set, which is what a
-file says when it leaves the key out of a value it declares."
+file says when it leaves the key out of a value it declares.  A string the
+forge reports as empty reads as `#f' too, because clearing a field is one
+answer spelled two ways and a comparison that did not know it would send the
+same request forever."
   (let ((raw (path-ref (setting-field setting) live)))
     (case (setting-kind setting)
       ((boolean)
@@ -296,7 +312,8 @@ file says when it leaves the key out of a value it declares."
       ((status)
        (equal? raw "enabled"))
       ((string)
-       (and (string? raw) raw))
+       (and (string? raw)
+            (not (string-null? raw)) raw))
       ((squash-title)
        (config-word squash-merge-commit-titles raw))
       ((merge-message)

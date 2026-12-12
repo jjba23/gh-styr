@@ -49,23 +49,35 @@
                             #:got (change-from (car changes))
                             #:name "the forge reports nothing, so it is off")
                  (assert-eq #:expect #t
-                            #:got (change-to (car changes))))
-               (test "a key the file does not declare is not compared"
-                     (let ((changes (plan-changes (expand-settings '())
-                                                  '(("has_wiki" . #t))
-                                                  '())))
-                       (assert-equal #:expect '()
-                        #:got changes
-                        #:name "the wiki is on and the file never mentions it")))
-               (test "a nested security switch is compared where it lives"
-                     (let ((changes (plan-changes (expand-settings '((secret-scanning? . #t)))
-                                                  '(("security_and_analysis" ("secret_scanning"
-                                                                              ("status" . "disabled"))))
-                                                  '())))
-                       (assert-equal #:expect 1
-                                     #:got (length changes))
-                       (assert-eq #:expect 'secret-scanning?
-                                  #:got (change-key (car changes))))))))
+                            #:got (change-to (car changes)))))
+         (test "a key the file does not declare is not compared"
+               (let ((changes (plan-changes (expand-settings '())
+                                            '(("has_wiki" . #t))
+                                            '())))
+                 (assert-equal #:expect '()
+                  #:got changes
+                  #:name "the wiki is on and the file never mentions it")))
+         (test "clearing a field converges, however the forge spells it"
+               (assert-equal #:expect '()
+                             #:got (plan-changes (expand-settings '((description . #f)))
+                                                 '(("description" . ""))
+                                                 '())
+                             #:name
+                             "#f against the empty string GitHub reports")
+               (assert-equal #:expect '()
+                #:got (plan-changes (expand-settings '((description . "")))
+                                    '()
+                                    '())
+                #:name "the empty string against a field that is not there"))
+         (test "a nested security switch is compared where it lives"
+               (let ((changes (plan-changes (expand-settings '((secret-scanning? . #t)))
+                                            '(("security_and_analysis" ("secret_scanning"
+                                                                        ("status" . "disabled"))))
+                                            '())))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-eq #:expect 'secret-scanning?
+                            #:got (change-key (car changes)))))))
 
 (define topics-suite
   (suite "Topics are a set, not a sequence"

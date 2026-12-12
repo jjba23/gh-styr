@@ -101,6 +101,18 @@ what they contain rather than by their order."
                                        (repository-state "jjba23/missing")))
                             #:name "gh exits non-zero and the program raises"))))
 
+(define listing-suite
+  (suite "The repositories the token can see"
+         (test "every page is one array, asked for by --paginate --slurp"
+               (let ((repositories (all-repositories)))
+                 (assert-equal #:expect 1
+                               #:got (length repositories))
+                 (assert-equal #:expect "jjba23/gh-styr"
+                               #:got (assoc-ref (car repositories) "full_name")))
+               (assert-contains #:expect (recorded "calls")
+                                #:got
+                                "/user/repos?per_page=100&sort=full_name"))))
+
 (define writing-suite
   (suite "What a write sends"
          (test "a patch is one request, with its body in a file"
@@ -130,4 +142,4 @@ what they contain rather than by their order."
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run argv-suite reading-suite writing-suite))
+  (veritas-run argv-suite reading-suite listing-suite writing-suite))

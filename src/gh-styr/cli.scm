@@ -18,6 +18,7 @@
 ;; gh-styr plan
 ;; gh-styr apply --config ~/Hacking/repos.scm
 ;; gh-styr check
+;; gh-styr fetch --output ~/gh-styr.scm
 ;; @end example
 
 ;;; Code:
@@ -40,13 +41,25 @@
           (example "repos.scm")
           (default "repos.scm")))
 
+(define snapshot-file
+  (switch (name 'output)
+          (synopsis "The file `fetch' writes the configuration to.")
+          (example "gh-styr.scm")
+          (default (string-append (or (getenv "HOME") ".") "/gh-styr.scm"))))
+
+(define force?
+  (switch (name 'force)
+          (test boolean?)
+          (synopsis "Write over an existing file.")
+          (default #f)))
+
 ;;; CLI SPECIFICATION
 
 (define spec
   (configuration (name 'gh-styr)
                  (synopsis "Configure GitHub repositories from a Scheme file.")
                  (description
-                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference.")
+                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference. It also writes that file from every repository the token can see, public and private.")
                  (version gh-styr-version)
                  (license expat)
                  (author "Josep Bigorra")
@@ -64,7 +77,14 @@
                                     (configuration (name 'check)
                                                    (synopsis
                                                     "Print the difference, and exit 1 when a repository drifted.")
-                                                   (keywords (list config-file)))))))
+                                                   (keywords (list config-file)))
+
+                                    (configuration (name 'fetch)
+                                                   (synopsis
+                                                    "Write every repository this account can see, public and private, as a configuration file.")
+                                                   (keywords (list
+                                                              snapshot-file
+                                                              force?)))))))
 
 ;;; COMMAND OBSERVER
 
@@ -91,7 +111,12 @@
                ((_ "apply")
                 (exit (apply-config config)))
                ((_ "check")
-                (exit (check-config config)))))
+                (exit (check-config config)))
+               ((_ "fetch")
+                (exit (snapshot-config (option-ref options
+                                                   'output)
+                                       (option-ref options
+                                                   'force))))))
            (lambda arguments
              (format #t "ERROR: Command not found: ~a~%~%" command)
              (emit-help options)))))
