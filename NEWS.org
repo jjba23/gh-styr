@@ -1,0 +1,30 @@
+#+title: Changelog and News 📰
+#+options: toc:nil
+
+All notable changes to gh-styr. Changes are listed per release, and within
+each release under what was added, changed or verified.
+
+This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioning]].
+
+*[Unreleased]
+
+** v0.1.0 (2026-12-12)
+
+*** Added
+
+- The configuration language: `repos!`, `defaults` and `repository`, with
+  `#:owner` resolved once for every bare repository name, and a key that is not
+  declared left unmanaged.
+- The settings a repository can declare: description, homepage, visibility,
+  archive, the four feature switches, the five merge switches, the squash title
+  and merge message, the two secret-scanning switches, and topics.
+  `#:merge-methods` states the three merge booleans as the methods a repository
+  offers.
+- Every key, enum and topic character is checked before a request is built, and
+  the error names the key it is about.
+- `gh-styr plan` prints the difference, `gh-styr apply` sends only what
+  differs, and `gh-styr check` exits non-zero when a repository drifted.
+- Requests go through `gh api`, with the JSON body written to a file and passed
+  as `--input`, so authentication is `gh`'s and no token lives in this tree.
+- A veritas suite whose transport specs run against a fake `gh` in
+  `test/fixtures/`, so the suite answers offline.

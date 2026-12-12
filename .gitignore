@@ -1,0 +1,17 @@
+# build artefacts
+dist/
+result
+reports/
+doc/
+*.log
+
+# the staged installation the smoke test builds
+dist/root/
+
+# Emacs
+*~
+[#]*[#]
+.\#*
+
+# REPL leftovers
+.nrepl-port

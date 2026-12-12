@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64"
+     role="img" aria-label="gh-styr — declarative GitHub repository configuration in GNU Guile Scheme">
+ <title>gh-styr — declarative GitHub repository configuration in GNU Guile Scheme</title>
+ <defs>
+  <linearGradient id="gh-styr-main" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#57b3a2"/><stop offset=".55" stop-color="#2f8b7e"/><stop offset="1" stop-color="#1e6459"/></linearGradient>
+  <linearGradient id="gh-styr-gloss" x1="0" y1="0" x2="0" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+ </defs>
+ <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#gh-styr-main)"/>
+ <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#gh-styr-gloss)"/>
+ <rect x="4" y="4" width="56" height="56" rx="14" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.4"/>
+ <g fill="none" stroke="#fbfbfb" stroke-width="2.2" stroke-linecap="round">
+  <circle cx="32" cy="32" r="11.4"/>
+  <path d="M32 20.6V13M32 51v-7.6M20.6 32H13M51 32h-7.6M24.1 24.1l-5.4-5.4M39.9 39.9l5.4 5.4M39.9 24.1l5.4-5.4M24.1 39.9l-5.4 5.4"/>
+ </g>
+ <circle cx="32" cy="32" r="4" fill="#fbfbfb"/>
+</svg>

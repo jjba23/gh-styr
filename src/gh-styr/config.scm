@@ -1,0 +1,173 @@
+;; gh-styr --- declarative GitHub repository configuration in GNU Guile Scheme
+;;
+;; SPDX-License-Identifier: MIT
+;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+;;; Commentary:
+;;
+;; The language a configuration file is written in: `defaults', `repository'
+;; and `repos!', which is the whole file.
+;;
+;; The forms are procedures, so the file is Scheme rather than a settings file
+;; with an interpreter bolted on: a hundred repositories that share four topics
+;; are a `map' over a list, and a rule that repeats itself is written once.  A
+;; keyword and its value are collected exactly as written, and the work of
+;; saying what a value means belongs to `(gh-styr settings)'.
+;;
+;; `#:owner' is the one key that is not a setting.  A repository is named by
+;; the owner and the name GitHub knows it by, and writing the owner on every
+;; line is the sort of repetition a defaults form exists to remove -- so it is
+;; read once, used to complete a bare name, and never sent.
+
+;;; Code:
+
+(define-module (gh-styr config)
+  #:declarative? #t
+  #:use-module (ice-9 format)
+  #:use-module (ice-9 optargs)
+  #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-9)
+  #:use-module (srfi srfi-13)
+  #:use-module (gh-styr settings)
+  #:export (repos! defaults
+                   repository
+                   current-repos
+                   load-config
+                   repository?
+                   repository-name
+                   repository-settings))
+
+;; A repository as the program uses it: the full name every request is built
+;; from, and the settings that were declared for it.
+(define-record-type <repository>
+  (make-repository name settings) repository?
+  (name repository-name)
+  (settings repository-settings))
+
+;; A form as it was written: `defaults' with no name, or `repository' with
+;; the name its author gave it.
+(define-record-type <declaration>
+  (make-declaration kind name options) declaration?
+  (kind declaration-kind)
+  (name declaration-name)
+  (options declaration-options))
+
+;; What the last file declared.  A configuration file is read for its effect,
+;; the way a settings file is, and this is the effect it has.
+(define *repositories*
+  '())
+
+;;; ERRORS
+
+(define (fail template . arguments)
+  "Raise an error naming this program, TEMPLATE formatted with ARGUMENTS."
+  (error (apply format #f
+                (string-append "gh-styr: " template) arguments)))
+
+;;; THE FORMS
+
+(define (options->pairs options)
+  "Return the keyword OPTIONS of a form as `(KEY . VALUE)' pairs."
+  (let loop
+    ((rest options)
+     (pairs '()))
+    (cond
+      ((null? rest)
+       (reverse pairs))
+      ((keyword? (car rest))
+       (when (null? (cdr rest))
+         (fail "~s has no value"
+               (car rest)))
+       (loop (cddr rest)
+             (cons (cons (keyword->symbol (car rest))
+                         (cadr rest)) pairs)))
+      (else (fail "~s is not a keyword: every value is written as #:KEY VALUE"
+             (car rest))))))
+
+(define* (defaults #:rest options)
+  "Return the settings every repository in the file shares.
+
+Exactly one of these is allowed in a file: two answers to \"what is the
+default\" is not a default."
+  (make-declaration 'defaults #f
+                    (options->pairs options)))
+
+(define* (repository name
+                     #:rest options)
+  "Return the declaration of NAME, with the settings written after it."
+  (unless (and (string? name)
+               (not (string-null? name)))
+    (fail "a repository needs a name, got ~s" name))
+  (make-declaration 'repository name
+                    (options->pairs options)))
+
+;;; THE WHOLE FILE
+
+(define (full-name name owner)
+  "Return the `OWNER/NAME' NAME asks for, or raise when nothing names an owner."
+  (cond
+    ((string-contains name "/")
+     name)
+    ((and (string? owner)
+          (not (string-null? owner)))
+     (string-append owner "/" name))
+    (else (fail "~s names no owner; write #:owner \"login\" once, in defaults"
+                name))))
+
+(define (declaration->repository declaration shared)
+  "Return the repository DECLARATION declares, over the SHARED defaults."
+  (let* ((options (merge-settings shared
+                                  (declaration-options declaration)))
+         (settings (expand-settings (filter (lambda (pair)
+                                              (not (eq? (car pair)
+                                                        'owner))) options))))
+    (make-repository (full-name (declaration-name declaration)
+                                (assoc-ref options
+                                           'owner)) settings)))
+
+(define (repos! . declarations)
+  "Keep the repositories DECLARATIONS declare, and return them.
+
+The order is the order the file writes them in, so a plan reads the way the
+file does."
+  (for-each (lambda (declaration)
+              (unless (declaration? declaration)
+                (fail "repos! takes defaults and repository forms, got ~s"
+                      declaration))) declarations)
+  (let* ((shared-forms (filter (lambda (declaration)
+                                 (eq? (declaration-kind declaration)
+                                      'defaults)) declarations))
+         (repository-forms (filter (lambda (declaration)
+                                     (eq? (declaration-kind declaration)
+                                          'repository)) declarations)))
+    (when (> (length shared-forms) 1)
+      (fail "two defaults forms; a file shares one set of defaults"))
+    (when (null? repository-forms)
+      (fail "no repository is declared"))
+    (let* ((shared (if (null? shared-forms)
+                       '()
+                       (declaration-options (car shared-forms))))
+           (repositories (map (lambda (form)
+                                (declaration->repository form shared))
+                              repository-forms)))
+      (set! *repositories* repositories) repositories)))
+
+(define (current-repos)
+  "Return the repositories the configuration in force declares."
+  (when (null? *repositories*)
+    (fail "no configuration has been read")) *repositories*)
+
+;;; READING A FILE
+
+(define (load-config path)
+  "Read the configuration at PATH, and return the repositories it declares.
+
+The file is Scheme and is loaded as such: it is the operator's own program, the
+way a `maak.scm' is, and a value it computes is a value this program uses."
+  (unless (file-exists? path)
+    (fail "there is no configuration file at ~a" path))
+  ;; A file that declares nothing must not inherit the last one's answer.
+  (set! *repositories*
+        '())
+  (primitive-load path)
+  (current-repos))

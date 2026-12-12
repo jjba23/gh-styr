@@ -1,0 +1,254 @@
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+#+title: gh-styr
+#+subtitle: Declarative GitHub repository configuration in GNU Guile Scheme
+#+author: Josep Bigorra
+#+email: jjbigorra@gmail.com
+#+options: toc:2 num:nil
+#+language: en
+
+[[file:logo.svg]]
+
+[[https://github.com/jjba23/gh-styr/actions/workflows/ci.yml][https://github.com/jjba23/gh-styr/actions/workflows/ci.yml/badge.svg]] [[file:badges/license-mit.svg]] [[file:badges/scheme-guile.svg]] [[file:badges/gnu-guix.svg]] [[file:badges/maak.svg]] [[file:badges/byggsteg-github.svg]]
+
+* gh-styr
+
+/Your repositories, declared once./
+
+/Gh-styr/ (/styr/: to steer, to govern) reads a Scheme file that says what each
+of your GitHub repositories should look like — its description, its topics,
+the merge buttons it offers, the features it leaves on — compares that with
+what the forge actually holds, and applies the difference.
+
+#+begin_src scheme
+(use-modules (gh-styr config))
+
+(repos!
+ (defaults
+  #:owner "jjba23"
+  #:has-wiki? #f
+  #:merge-methods '(squash rebase)
+  #:delete-branch-on-merge? #t)
+
+ (repository "gh-styr"
+   #:description "Declarative GitHub repository configuration in Lisp (GNU Guile Scheme)"
+   #:topics '("guile" "scheme" "lisp" "github")))
+#+end_src
+
+#+begin_src sh
+gh-styr plan     # what differs from the file
+gh-styr apply    # make it so
+gh-styr check    # exit 1 when a repository drifted
+#+end_src
+
+A repository setting lives in a web page nobody reads twice, and it survives
+the project it was right for.  The wiki is on because it was on in 2019, the
+description still says "WIP", half the account accepts merge commits and the
+other half does not.  Nothing notices, because nothing compares.
+
+Gh-styr makes the answer a file you can diff:
+
+#+begin_src sh
+$ gh-styr plan
+gh-styr
+  has-wiki?: #t -> #f
+  topics: (guile scheme) -> (guile scheme lisp github)
+2 repositories, 2 changes, 1 drifting
+#+end_src
+
+* Why Scheme, and why a program
+
+The file is not a settings file with an interpreter bolted on: it is Scheme,
+read by the program that uses it.  A key you write is a keyword, a value is
+whatever the key takes, and a repository that is not named is not touched.
+
+That buys three things a YAML file cannot:
+
+- *Defaults that are really one place.*  `defaults' is a form, `repository'
+  is a form, and a repository overrides a default by naming the key again.
+- *A rule that repeats itself once.*  A hundred repositories with the same
+  four topics is a `map' over a list, not a hundred blocks to paste:
+
+  #+begin_src scheme
+  (apply repos!
+         (map (lambda (name)
+                `(repository ,name #:topics '("guile" "scheme")))
+              '("gh-styr" "sift" "maak")))
+  #+end_src
+- *A value that cannot be misspelled into silence.*  A key the program does
+  not know, a topic that is not lowercase, a boolean that is the string
+  `"true"`: each is an error that names the key, before a single request is
+  sent.  A YAML file with a typo is a setting that quietly does not apply.
+* Quick start
+
+You need [[https://www.gnu.org/software/guile/][GNU Guile]] 3, guile-json,
+guile-config, and a [[https://cli.github.com/][`gh']] that is already signed in
+(`gh auth login`).  The token stays where `gh' keeps it; nothing in this tree
+ever holds one.
+
+From a checkout, the program runs inside the environment `channels.scm` pins:
+
+#+begin_src sh
+git clone https://github.com/jjba23/gh-styr.git
+cd gh-styr
+guix time-machine -C channels.scm -- shell -m manifest.scm -- \
+     ./bin/gh-styr plan --config examples/repos.scm
+#+end_src
+
+`plan` only reads: it asks GitHub for the repositories the file names and
+prints what `apply` would change.  When the plan is what you meant:
+
+#+begin_src sh
+guix time-machine -C channels.scm -- shell -m manifest.scm -- \
+     ./bin/gh-styr apply --config examples/repos.scm
+#+end_src
+
+A repository that does not exist is an error rather than something gh-styr
+creates: it configures repositories, it does not make them, and `gh repo
+create` is one line away.
+
+* The configuration file
+
+The file is loaded by the program, so it starts by importing the language:
+
+#+begin_src scheme
+(use-modules (gh-styr config))
+#+end_src
+
+** `repos!`
+
+`(repos! DECLARATION ...)` is the whole file.  It takes any number of
+`defaults` and `repository` forms, keeps the order they are written in, and
+stores the result.  Exactly one `defaults` form is allowed; a second one is an
+error, because two answers to "what is the default" is not a default.
+
+** `defaults`
+
+`(defaults #:key VALUE ...)` states what every repository in the file shares.
+Nothing is applied to a repository of its own: it is a form of shorthand, and
+a repository that names the same key again wins.
+
+** `repository`
+
+`(repository NAME #:key VALUE ...)` names one repository and states what it
+says.  `NAME` is `"owner/name"`, or a bare `"name"` when `#:owner` says the
+owner — in `defaults`, or in the repository itself.
+
+** What is not written is not managed
+
+A key a repository does not name, and no default names, is a key gh-styr never
+mentions: it is not in the plan, it is not in the request, and the setting on
+the forge is left as it is.  A file that states one key over a hundred
+repositories is a file that changes one key.
+
+* What it manages
+
+** Repository settings
+
+| Key                                       | GitHub field                                        | Value                                            |
+|-------------------------------------------+-----------------------------------------------------+--------------------------------------------------|
+| `#:description`                           | `description`                                       | string; `""` or `#f` clears it                   |
+| `#:homepage`                              | `homepage`                                          | string; `""` or `#f` clears it                   |
+| `#:private?`                              | `private`                                           | `#t` or `#f`                                     |
+| `#:archived?`                             | `archived`                                          | `#t` or `#f`                                     |
+| `#:has-issues?`                           | `has_issues`                                        | `#t` or `#f`                                     |
+| `#:has-wiki?`                             | `has_wiki`                                          | `#t` or `#f`                                     |
+| `#:has-projects?`                         | `has_projects`                                      | `#t` or `#f`                                     |
+| `#:has-discussions?`                      | `has_discussions`                                   | `#t` or `#f`                                     |
+| `#:allow-merge-commit?`                   | `allow_merge_commit`                                | `#t` or `#f`                                     |
+| `#:allow-squash-merge?`                   | `allow_squash_merge`                                | `#t` or `#f`                                     |
+| `#:allow-rebase-merge?`                   | `allow_rebase_merge`                                | `#t` or `#f`                                     |
+| `#:allow-auto-merge?`                     | `allow_auto_merge`                                  | `#t` or `#f`                                     |
+| `#:allow-update-branch?`                  | `allow_update_branch`                               | `#t` or `#f`                                     |
+| `#:delete-branch-on-merge?`               | `delete_branch_on_merge`                            | `#t` or `#f`                                     |
+| `#:squash-merge-commit-title`             | `squash_merge_commit_title`                         | `pr-title`, `commit-or-pr-title`, `pr-title-and-description` |
+| `#:merge-commit-message`                  | `merge_commit_message`                              | `pr-title`, `pr-body`, `blank`                   |
+| `#:secret-scanning?`                      | `security_and_analysis.secret_scanning`             | `#t` or `#f`                                     |
+| `#:secret-scanning-push-protection?`      | `security_and_analysis.secret_scanning_push_protection` | `#t` or `#f`                                 |
+
+** Topics
+
+`#:topics` is a list of strings — lowercase letters, digits and hyphens.  The
+order is the order they are written in; GitHub keeps its own, so the comparison
+sorts both sides before it looks for a difference.  A reordered list is not a
+change, and `apply` does not send one.
+
+** `#:merge-methods`
+
+The three merge booleans, said once, as the methods a repository offers:
+
+#+begin_src scheme
+#:merge-methods '(squash rebase)    ; merges and rebases, no merge commit
+#:merge-methods '(squash)           ; the only button is squash
+#+end_src
+
+`merge`, `squash` and `rebase` are the whole vocabulary; a method written
+twice, or a word that is not one of the three, is an error naming the list.
+Writing `#:merge-methods` next to `#:allow-squash-merge?` is also an error: two
+answers to one question is exactly the drift this program exists to end.
+
+* What a run does
+
+`plan`, `apply` and `check` answer the same two questions per repository — what
+is declared, and what the forge holds — and differ only in what they do with
+the answer.
+
+1. `GET /repos/OWNER/NAME` — the settings GitHub reports.
+2. `GET /repos/OWNER/NAME/topics` — the topics, which that first answer does
+   not carry.
+3. Compare every declared key.  A key that is not declared is not compared.
+4. `PATCH /repos/OWNER/NAME` with only the settings that differ, and
+   `PUT /repos/OWNER/NAME/topics` when the topics differ.  A repository with no
+   difference gets no request.
+
+The requests go through `gh api`, so authentication, `GH_HOST`, enterprise
+hosts, proxies and `GITHUB_TOKEN` are the ones `gh` already honours.  A JSON
+body is written to a temporary file and passed as `--input`, so no value is
+ever assembled into a command line.
+
+The exit status answers for a pipeline: `plan` and `apply` exit 0 when they did
+what they were asked; `check` exits 1 when a repository drifted, which is what
+makes it a gate.  Any failure — a repository that does not exist, a permission
+the token lacks, a key the program does not know — exits non-zero with a line
+naming the cause.
+
+* Requirements
+
+- GNU Guile 3.0 or later.
+- `guile-json` and `guile-config` (both in Guix and in most distributions).
+- `gh`, authenticated (`gh auth login`), with a token that can administer every
+  repository the file names.  The `repo` scope is enough for repository
+  settings; the security analysis toggles need admin rights on that repository.
+
+* Development
+
+`maak` runs every task inside the Guix revision `channels.scm` pins:
+
+#+begin_src sh
+maak test     # the veritas suite
+maak check    # compile every source and spec module
+maak docs     # the API reference, written by guile-dokgen
+maak fmt      # guix style -f over every .scm
+maak          # list the tasks
+#+end_src
+
+The suite never reaches github.com.  `gh-program` is a parameter, and the
+transport specs point it at `test/fixtures/fake-gh/gh`, which records the argv
+it was given and prints the answer a real run would have printed — so a spec
+can assert on the exact request a plan builds.
+
+Specs live in `test/veritas/unit/`, one per module, and are named
+`(veritas unit MODULE-spec)`.
+
+* What it does not do
+
+Creating repositories, deleting them, branch protection, labels, collaborators,
+files, releases and actions permissions are all out of scope for now, and
+`VISION.md` says which of them are in scope and what the question is that has
+to be answered first.  Nothing is managed that this README does not list: a
+setting gh-styr has no key for is a setting it will never move.
+
+* License
+
+MIT.  See `LICENSE`.

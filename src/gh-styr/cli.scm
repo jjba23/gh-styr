@@ -1,0 +1,97 @@
+;; gh-styr --- declarative GitHub repository configuration in GNU Guile Scheme
+;;
+;; SPDX-License-Identifier: MIT
+;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+;;; Commentary:
+;;
+;; The command line, as a guile-config specification: the program, its
+;; version, and the three subcommands that each take the one keyword this
+;; program has.
+;;
+;; The exit status is the interface a pipeline reads, so `call' exits with what
+;; the command answered rather than falling through: `check' answers 1 when a
+;; repository drifted, and a script that runs it does not have to parse a line
+;; of output to know.
+;;
+;; @example
+;; gh-styr plan
+;; gh-styr apply --config ~/Hacking/repos.scm
+;; gh-styr check
+;; @end example
+
+;;; Code:
+
+(define-module (gh-styr cli)
+  #:use-module (config)
+  #:use-module (config api)
+  #:use-module (config licenses)
+  #:use-module (gh-styr commands)
+  #:use-module (gh-styr version)
+  #:use-module (ice-9 format)
+  #:use-module (ice-9 match)
+  #:export (call spec))
+
+;;; ARGUMENTS AND FLAGS
+
+(define config-file
+  (switch (name 'config)
+          (synopsis "The Scheme file that declares the repositories.")
+          (example "repos.scm")
+          (default "repos.scm")))
+
+;;; CLI SPECIFICATION
+
+(define spec
+  (configuration (name 'gh-styr)
+                 (synopsis "Configure GitHub repositories from a Scheme file.")
+                 (description
+                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference.")
+                 (version gh-styr-version)
+                 (license expat)
+                 (author "Josep Bigorra")
+
+                 (subcommands (list (configuration (name 'plan)
+                                                   (synopsis
+                                                    "Print what differs between the file and GitHub, and change nothing.")
+                                                   (keywords (list config-file)))
+
+                                    (configuration (name 'apply)
+                                                   (synopsis
+                                                    "Send every difference the file declares, and report what was sent.")
+                                                   (keywords (list config-file)))
+
+                                    (configuration (name 'check)
+                                                   (synopsis
+                                                    "Print the difference, and exit 1 when a repository drifted.")
+                                                   (keywords (list config-file)))))))
+
+;;; COMMAND OBSERVER
+
+(define (call command spec)
+  "Follow COMMAND, a command line, against the interface SPEC describes.
+
+@strong{command} (list):
+  The command line, as Guile's `command-line' returns it.
+
+@strong{spec} (Configuration):
+  The `(gh-styr cli)' specification of this program's interface.
+
+@strong{Return value}:
+  Nothing: the process exits with the status the command answered, which is
+  what a pipeline reads."
+  (let* ((options (getopt-config-auto command spec))
+         (config (option-ref options
+                             'config)))
+    (catch 'match-error
+           (lambda ()
+             (match (full-command options)
+               ((_ "plan")
+                (exit (plan-config config)))
+               ((_ "apply")
+                (exit (apply-config config)))
+               ((_ "check")
+                (exit (check-config config)))))
+           (lambda arguments
+             (format #t "ERROR: Command not found: ~a~%~%" command)
+             (emit-help options)))))

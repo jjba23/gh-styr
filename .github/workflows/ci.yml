@@ -1,0 +1,44 @@
+# gh-styr
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+#
+# The gate a push to trunk and a pull request both run, on Byggsteg: the
+# version check, the compile check and the suite.  Those are the tasks
+# `maak release' gates on, so a release cannot be the first thing to notice a
+# module that does not compile, a version that drifted, or a spec that broke.
+#
+# The tasks named here run on the daemon, over a clone of the branch, and they
+# answer without a network beyond the one Guix needs: the transport specs point
+# `gh-program' at test/fixtures/fake-gh/gh, so no run of this pipeline holds a
+# token that could write to a repository.
+#
+# A pull request from a fork is skipped: the daemon clones the repository the
+# run belongs to, and a branch that exists only in the fork is not there.  The
+# push to trunk that follows the merge judges that tree.
+
+name: CI
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+    branches: [trunk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: 🧱 Gates
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: jjba23/byggsteg-github/.github/workflows/byggsteg.yml@trunk
+    with:
+      tasks: maak-version-check maak-check maak-test
+      poll-limit: "1024"
+    secrets: inherit

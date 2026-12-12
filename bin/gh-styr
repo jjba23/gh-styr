@@ -1,0 +1,28 @@
+#!/bin/sh
+# gh-styr --- declarative GitHub repository configuration in GNU Guile Scheme.
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+#
+# The launcher is a shell script rather than a `#!guile' script because a
+# shebang cannot portably add a load path, and the sources live in src/ next
+# to this file.  An installed copy is found where the package put it, under
+# share/guile/site/3.0 of the same prefix, so both places are offered and
+# Guile skips the one this copy is not in.
+
+set -eu
+
+self=$0
+# resolve a symlink chain without readlink -f, which is not portable
+while [ -L "$self" ]; do
+    link=$(readlink "$self")
+    case $link in
+        /*) self=$link ;;
+        *) self=$(dirname "$self")/$link ;;
+    esac
+done
+here=$(CDPATH= cd -- "$(dirname "$self")" && pwd)
+
+exec guile -L "$here/../src" \
+     -L "$here/../share/guile/site/3.0" \
+     -c '(begin (use-modules (gh-styr cli)) (call (command-line) spec))' "$@"

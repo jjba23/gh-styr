@@ -1,0 +1,133 @@
+;; gh-styr --- test: veritas/unit/github-spec
+;;
+;; SPDX-License-Identifier: MIT
+;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+(define-module (veritas unit github-spec)
+  #:use-module (gh-styr github)
+  #:use-module (ice-9 format)
+  #:use-module (ice-9 textual-ports)
+  #:use-module (json)
+  #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-13)
+  #:use-module (veritas all))
+
+;;; CONSTANTS
+
+;; A scratch directory of this run's own, so two runs never read each other's
+;; requests, and nothing is written into the tree.
+(define SCRATCH
+  (format #f "/tmp/gh-styr-github-~a-~a"
+          (getpid)
+          (cdr (gettimeofday))))
+
+(define FAKE-GH
+  "test/fixtures/fake-gh/gh")
+
+;;; HELPERS
+
+(define (scratch-file name)
+  "Return the path of NAME in this run's scratch directory."
+  (format #f "~a/~a" SCRATCH name))
+
+(define (recorded name)
+  "Return the text of what the fake `gh' recorded in NAME, or \"\"."
+  (let ((path (scratch-file name)))
+    (if (file-exists? path)
+        (call-with-input-file path
+          get-string-all) "")))
+
+(define (recorded-bodies)
+  "Return every body the fake `gh' was handed, parsed as JSON.
+
+The suites run concurrently, so the bodies are read as a set and matched by
+what they contain rather than by their order."
+  (let ((lines (delete ""
+                       (map string-trim-both
+                            (string-split (recorded "bodies") #\newline)))))
+    (map json-string->scm lines)))
+
+(define (raises? thunk)
+  "Return #t when calling THUNK raises, else #f."
+  (catch #t
+         (lambda ()
+           (thunk) #f)
+         (lambda args
+           #t)))
+
+;;; SUITES
+
+(define argv-suite
+  (suite "The words a request is run with"
+         (test "a read is gh api, a method and a path"
+               (assert-equal #:expect '("gh" "api" "--method" "GET"
+                                        "/repos/jjba23/gh-styr")
+                             #:got (parameterize ((gh-program "gh"))
+                                     (api-argv "GET" "/repos/jjba23/gh-styr"))))
+         (test "a write carries its body as a file, never as words"
+               (assert-equal #:expect '("gh" "api"
+                                        "--method"
+                                        "PATCH"
+                                        "/repos/jjba23/gh-styr"
+                                        "--input"
+                                        "/tmp/body.json")
+                             #:got (parameterize ((gh-program "gh"))
+                                     (api-body-argv "PATCH"
+                                                    "/repos/jjba23/gh-styr"
+                                                    "/tmp/body.json"))))
+         (test "the program is a parameter, so a spec can name its own"
+               (assert-equal #:expect '("somewhere/gh" "api" "--method" "GET"
+                                        "/repos/jjba23/gh-styr")
+                             #:got (parameterize ((gh-program "somewhere/gh"))
+                                     (api-argv "GET" "/repos/jjba23/gh-styr"))))))
+
+(define reading-suite
+  (suite "What the forge answers"
+         (test "the settings of a repository are an alist of what it said"
+               (let ((state (repository-state "jjba23/gh-styr")))
+                 (assert-equal #:expect
+                  "Declarative GitHub repository configuration in GNU Guile Scheme"
+                  #:got (assoc-ref state "description"))
+                 (assert-eq #:expect #f
+                            #:got (assoc-ref state "has_wiki"))
+                 (assert-equal #:expect "PR_TITLE"
+                               #:got (assoc-ref state
+                                                "squash_merge_commit_title"))))
+         (test "the topics are a list of strings"
+               (assert-equal #:expect '("scheme" "guile")
+                             #:got (repository-topics "jjba23/gh-styr")))
+         (test "a repository that is not there fails loudly"
+               (assert-true (raises? (lambda ()
+                                       (repository-state "jjba23/missing")))
+                            #:name "gh exits non-zero and the program raises"))))
+
+(define writing-suite
+  (suite "What a write sends"
+         (test "a patch is one request, with its body in a file"
+               (patch-repository! "jjba23/gh-styr"
+                                  '(("has_wiki" . #f)
+                                    ("description" . "a repository")))
+               (assert-contains #:expect (recorded "calls")
+                #:got "--method PATCH /repos/jjba23/gh-styr --input")
+               (let ((sent (find (lambda (body)
+                                   (assoc "has_wiki" body))
+                                 (recorded-bodies))))
+                 (assert-not-empty #:got sent
+                                   #:name "the body reached gh as a file")
+                 (assert-eq #:expect #f
+                            #:got (assoc-ref sent "has_wiki"))
+                 (assert-equal #:expect "a repository"
+                               #:got (assoc-ref sent "description"))))
+         (test "the topics are a names object"
+               (put-topics! "jjba23/gh-styr"
+                            '("guile" "scheme"))
+               (assert-contains #:expect (recorded "calls")
+                                #:got
+                                "--method PUT /repos/jjba23/gh-styr/topics"))))
+
+(define (spec)
+  (unless (file-exists? SCRATCH)
+    (mkdir SCRATCH))
+  (setenv "FAKE_GH_DIR" SCRATCH)
+  (gh-program FAKE-GH)
+  (veritas-run argv-suite reading-suite writing-suite))

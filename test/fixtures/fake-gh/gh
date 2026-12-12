@@ -1,0 +1,59 @@
+#!/bin/sh
+# gh-styr --- test fixture: the `gh` the transport specs call.
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+#
+# A run of `gh api' is one request and one answer, so that is what this
+# script stands in for.  It records the words it was given in
+# $FAKE_GH_DIR/calls and the body it was handed in $FAKE_GH_DIR/bodies, so a
+# spec can assert on the request itself, and answers with the canned JSON
+# beside it -- or with a 404 for a repository the fixture does not have.
+
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+scratch=${FAKE_GH_DIR:?the transport spec sets FAKE_GH_DIR}
+
+mkdir -p "$scratch"
+printf '%s\n' "$*" >> "$scratch/calls"
+
+# The body arrives as `--input FILE`, which is the point of the fixture: no
+# value ever becomes words on a command line.
+args=$*
+body=''
+while [ $# -gt 0 ]; do
+    case $1 in
+        --input)
+            shift
+            body=${1:-}
+            ;;
+    esac
+    if [ $# -gt 0 ]; then shift; fi
+done
+if [ -n "$body" ] && [ -f "$body" ]; then
+    cat "$body" >> "$scratch/bodies"
+    printf '\n' >> "$scratch/bodies"
+fi
+
+case " $args " in
+    *" /repos/"*"/missing "*)
+        printf 'gh: Not Found (HTTP 404)\n' >&2
+        exit 1
+        ;;
+esac
+
+case "$args" in
+    *"--method PUT"*"/topics"*)
+        printf '{"names": []}\n'
+        ;;
+    *"/topics"*)
+        printf '{"names": ["scheme", "guile"]}\n'
+        ;;
+    *"--method PATCH"*)
+        printf '{"full_name": "jjba23/gh-styr"}\n'
+        ;;
+    *)
+        cat "$here/repo.json"
+        ;;
+esac

@@ -1,0 +1,120 @@
+# Vision
+
+gh-styr reads a Scheme file that says what each of your GitHub repositories
+should look like, compares it with what the forge actually holds, and applies
+the difference. This document says what that premise should eventually buy,
+and which refusals are worth keeping.
+
+## Where gh-styr is today
+
+Seven modules under `src/gh-styr/`, about a thousand lines of Guile 3, MIT
+licensed, with no build step. It configures repositories that already exist: a
+`PATCH` of the settings a file names, and a `PUT` of its topics, through the
+`gh` the operator has already signed in.
+
+What exists and is tested:
+
+- **A configuration that is Scheme.** `defaults` states what every repository
+  shares, `repository` states what one says, and the forms are values rather
+  than a parser's output, so `map`, `let` and a lambda work the way they do
+  everywhere else in a program. A key nothing declares is a key nothing
+  manages.
+- **A closed vocabulary.** Every key, every enum and every topic character is
+  checked before a request is built, and an error names the key it is about.
+  `#:merge-methods` expands into the three booleans it means, and writing both
+  is refused rather than resolved.
+- **A plan that is the whole reason to trust it.** `plan` prints the diff and
+  changes nothing; `apply` sends only the keys that differ, in one `PATCH` and
+  one `PUT` per drifting repository; `check` exits non-zero when anything
+  drifted, which is what makes it a gate in a pipeline.
+- **A transport with no secret of its own.** The requests go through `gh api`,
+  so authentication is `gh`'s, and a JSON body reaches it as a file rather than
+  as words on a command line.
+- **A suite that answers offline.** `gh-program` is a parameter; the transport
+  specs point it at a fake `gh` in `test/fixtures/`, so a spec asserts on the
+  exact argv and body a run would send, without a network and without a token.
+
+What it does not do is stated as plainly. It does not create, delete, rename or
+transfer a repository. It does not touch branch protection, rulesets, labels,
+collaborators, files, releases or actions permissions. It does not read a
+repository's current settings back into a file for you.
+
+## The vision
+
+1. **The file is the whole truth about a repository, or it is honest about
+   being part of it.** Today a key that is absent is a key gh-styr leaves
+   alone, which makes a file a patch. The other reading — the file is complete,
+   and a setting it does not name is set back to its default — is what a
+   repository actually wants from "declarative" once every key is covered.
+   Choosing between them per file, or per key, is the design question this
+   project has to answer before it grows.
+2. **A drift is found before a human notices it.** `check` in a scheduled
+   pipeline, on the account's own repositories, turns "the wiki has been on
+   since 2019" into a failing job with a diff in it. Nothing about the program
+   changes; what changes is that somebody reads the answer.
+3. **The account, not the repository.** A file that describes sixty
+   repositories is read by a person deciding what the account is: which ones
+   are archived, which ones have a discussion board, which ones still accept a
+   merge commit. That is a shape a settings page cannot show and a table of
+   sixty rows can.
+
+## Features that are in scope and not built yet
+
+- **Branch protection and rulesets.** The piece most repositories need next,
+  and the piece with the most shape: required checks, required reviews,
+  dismissals, linear history, force-push rules, and per-branch patterns. It is
+  a second endpoint tree, and it is where `plan` gets hard, because a ruleset
+  GitHub holds is a set of objects rather than a flat record of settings.
+- **Labels.** Declared as a list of name, colour and description, applied by
+  creating, updating and deleting. Deletion is the hard part: a repository
+  accumulates labels nobody declared, and removing them is a decision a file
+  should make explicitly.
+- **Adopting a repository.** `gh-styr fetch` writing the live settings of a
+  repository as a `repository` form, so a file can start from what is there
+  rather than from what somebody remembers. The hard part is that a printed
+  file is a file somebody will edit, so what it prints has to be worth reading.
+- **Creating repositories.** `gh repo create` is one line away, which is why
+  this is not built: a program that creates is a program that deletes, and the
+  refusal to touch a repository that does not exist is what keeps a typo in a
+  file from making a new one.
+- **The account-wide settings that are not per repository.** The profile, the
+  default branch name for new repositories, the merge defaults applied to
+  everything created from now on. These belong to the same file and to a
+  different endpoint, and they are the half of "my GitHub" a repository file
+  cannot see.
+
+## Compared to related projects
+
+| Project | What it is | Where gh-styr differs |
+| --- | --- | --- |
+| Terraform's GitHub provider | Repository settings, branch protection, teams, webhooks, as HCL | Enormous and complete, with a state file to keep and a provider to install. This is one endpoint's worth of settings, read by the language the rest of the account is written in |
+| Probot's `safe-settings` | Settings as YAML, applied by a GitHub App across an organisation | Closest in spirit. Needs an App, a deployment and a running service; gh-styr is a command somebody runs, and the file is a program |
+| `gh repo edit` | The settings you can change from the command line | One repository, one flag at a time, from memory. This is the file that remembers |
+| `.github` repository settings files | What a repository says about itself, committed in it | Says what the repository's own files mean, not what the forge's settings are |
+| Clicking through the web UI | The usual state of an account | Correct once, silent afterwards |
+
+The others each solve a piece. What is missing from all of them for one
+person's account of sixty repositories is a file that is small enough to read
+in a sitting, is checked as it is written, and answers with a diff.
+
+## In the long run
+
+- **A plan that can be trusted blind.** The value of `plan` and `check` is
+  that a human reads the diff and believes it. Every feature should be judged
+  by whether it keeps that true; a setting gh-styr cannot read back is a
+  setting it cannot diff, and belongs in a warning rather than in the plan.
+- **One file per account, not per project.** The settings that make a
+  collection of repositories a collection are the ones nobody writes down:
+  which merge button, which topics, which analysis. A file that says them once
+  is a file that makes a new repository obvious in its absence.
+- **Small on purpose.** The program reads a file, asks a question twice and
+  writes one answer. A feature that doubles it needs an argument first.
+
+## Closing
+
+The in-scope items are ordered by what a repository needs next: branch
+protection, then labels, then adopting a file from what exists. The design
+question in the vision — whether a file is a patch or a whole truth — decides
+the shape of all three, and deserves an answer before a patch.
+
+*This document describes intent, not commitments.*
