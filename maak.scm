@@ -43,7 +43,9 @@
   #:use-module (ice-9 regex)
   #:use-module ((ice-9 rdelim)
                 #:select (read-line))
-  ;; `scandir' lists the files `dokgen' writes beside the chapter.
+  ;; `get-string-all' reads a whole file, and `scandir' lists the files
+  ;; `dokgen' writes beside the chapter.
+  #:use-module (ice-9 textual-ports)
   #:use-module (ice-9 ftw))
 
 ;; ====== Project constants ======
@@ -475,11 +477,13 @@ over general advice, and the narrowest rule here wins over the broadest.
 
 ;; The file the release notes are kept in, the level its release headings are
 ;; written at, and the heading its notes sit under.  #f when the repository
-;; keeps no notes of its own.
+;; keeps no notes of its own.  One `*' heading names the page, so the releases
+;; under it are `**' -- which is what this file has to look for, or a release
+;; finds no heading and stops before it writes one.
 (define changelog-file
   "NEWS.org")
 (define changelog-level
-  "*")
+  "**")
 
 ;; The Debian changelog and the distribution recipe whose %changelog is a list
 ;; of releases.  #f where the repository has neither.
@@ -517,10 +521,23 @@ over general advice, and the narrowest rule here wins over the broadest.
   (@ (maak maak) run))
 (define release-capture
   (@ (maak maak) capture))
-(define release-read
-  (@ (maak maak) read-file))
-(define release-write
-  (@ (maak maak) write-file))
+;; The version source is UTF-8, and a release runs in a shell that may have no
+;; locale installed, where a port falls back to ASCII and every `©' in the file
+;; comes back as `??'.  So the two calls name their encoding instead of taking
+;; whatever the port was given.
+(define (release-read file)
+  "Return the whole of FILE as UTF-8 text."
+  (call-with-input-file file
+    (lambda (port)
+      (set-port-encoding! port "UTF-8")
+      (get-string-all port))))
+
+(define (release-write file text)
+  "Write TEXT to FILE as UTF-8."
+  (call-with-output-file file
+    (lambda (port)
+      (set-port-encoding! port "UTF-8")
+      (display text port))))
 (define release-move
   (@ (maak maak) mv))
 (define release-git
@@ -844,7 +861,7 @@ the entry was already there."
       ((not notes)
        "A version bump; nothing else changed.")
       ((file-exists? notes)
-       (string-trim-both (read-file notes)))
+       (string-trim-both (release-read notes)))
       (else notes))))
 
 (define (release-body version notes)
