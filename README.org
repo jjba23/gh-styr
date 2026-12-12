@@ -213,6 +213,11 @@ makes it a gate.  Any failure — a repository that does not exist, a permission
 the token lacks, a key the program does not know — exits non-zero with a line
 naming the cause.
 
+GitHub answers a read from a replica now and then, so a `check` run in the same
+second as an `apply` can report a setting that has already moved.  Running it
+again is the answer; gh-styr has no retry of its own, because a program that
+retries a comparison can hide the difference it exists to report.
+
 * Requirements
 
 - GNU Guile 3.0 or later.
