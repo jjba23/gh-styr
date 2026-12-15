@@ -101,9 +101,27 @@
                  (assert-equal #:expect ";; mine\n"
                                #:got (read-file out))))))
 
+(define filter-suite
+  (suite "The repositories a run selects"
+         (let ((repos (repos! (defaults #:owner "jjba23")
+                              (repository "first")
+                              (repository "second"))))
+           (test "an empty pattern selects every declared repository"
+                 (assert-equal #:expect 2
+                               #:got (length (select-repositories repos ""))))
+           (test "a pattern selects what matches, by name"
+                 (let ((selected (select-repositories repos "first")))
+                   (assert-equal #:expect 1
+                                 #:got (length selected))
+                   (assert-equal #:expect "jjba23/first"
+                                 #:got (repository-name (car selected)))))
+           (test "a pattern that matches nothing names itself in the error"
+                 (assert-error (lambda ()
+                                 (select-repositories repos "nope")))))))
+
 (define (spec)
   (unless (file-exists? SCRATCH)
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run plan-suite apply-suite snapshot-suite))
+  (veritas-run plan-suite apply-suite snapshot-suite filter-suite))

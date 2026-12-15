@@ -27,18 +27,36 @@
   #:declarative? #t
   #:use-module (ice-9 format)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-13)
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
   #:use-module (gh-styr pretty)
   #:use-module (gh-styr snapshot)
-  #:export (repository-plan
+  #:export (select-repositories
+                   repository-plan
                    apply-changes!
                    write-snapshot
                    plan-config
                    apply-config
                    check-config
                    snapshot-config))
+
+(define (select-repositories repositories pattern)
+  "Return the repositories of REPOSITORIES PATTERN selects.
+
+An empty PATTERN selects every one.  A pattern that matches none is an error
+naming the pattern, because a run that meant to check one repository and
+silently checked none would pass."
+  (let ((selected (filter-repositories repositories (or pattern ""))))
+    (when (and (not (string-null? (or pattern "")))
+               (null? selected))
+      (error (format #f "gh-styr: no repository matches ~s" pattern)))
+    selected))
+
+(define (configured-repositories config pattern)
+  "Return the repositories CONFIG declares that PATTERN selects."
+  (select-repositories (load-config config) pattern))
 
 (define (repository-plan repository)
   "Return the changes REPOSITORY needs, from the two questions a plan asks."
@@ -47,14 +65,14 @@
                   (repository-state name)
                   (repository-topics name))))
 
-(define (report config command)
-  "Print the difference every declared repository has, and count the drifting.
+(define (report config command pattern)
+  "Print the difference every selected repository has, and count the drifting.
 
 One line per repository, so a file of sixty reads as sixty answers, and a
 summary line at the end, so a pipeline's log has a number in it."
   (display (banner command))
   (let loop
-    ((repositories (load-config config))
+    ((repositories (configured-repositories config pattern))
      (counted 0)
      (changed 0)
      (drifting 0))
@@ -71,9 +89,9 @@ summary line at the end, so a pipeline's log has a number in it."
                 (if (null? changes) drifting
                     (+ drifting 1)))))))
 
-(define (plan-config config)
-  "Print what `apply' would change, and change nothing."
-  (report config "plan") 0)
+(define* (plan-config config #:optional pattern)
+  "Print what `apply' would change for PATTERN, and change nothing."
+  (report config "plan" pattern) 0)
 
 (define (apply-changes! name changes)
   "Send CHANGES for NAME, and return #t when a request was sent.
@@ -93,11 +111,11 @@ the ones that drifted."
             (put-topics! name topics))
           #t))))
 
-(define (apply-config config)
-  "Send every difference the file asks for, and report what was sent."
+(define* (apply-config config #:optional pattern)
+  "Send every difference the file asks for in PATTERN, and report what was sent."
   (display (banner "apply"))
   (let loop
-    ((repositories (load-config config))
+    ((repositories (configured-repositories config pattern))
      (counted 0)
      (changed 0))
     (if (null? repositories)
@@ -113,9 +131,9 @@ the ones that drifted."
                 (if (null? changes) changed
                     (+ changed 1)))))))
 
-(define (check-config config)
-  "Print the difference, and answer 1 when any repository drifted."
-  (if (zero? (report config "check")) 0 1))
+(define* (check-config config #:optional pattern)
+  "Print the difference for PATTERN, and answer 1 when anything drifted."
+  (if (zero? (report config "check" pattern)) 0 1))
 
 (define (write-snapshot output force?)
   "Write every repository this account can see to OUTPUT, and return the count.

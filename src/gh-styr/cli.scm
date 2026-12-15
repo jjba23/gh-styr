@@ -53,6 +53,14 @@
           (example "gh-styr.scm")
           (default (string-append (or (getenv "HOME") ".") "/gh-styr.scm"))))
 
+(define repo-pattern
+  (switch (name 'repo)
+          (synopsis "Only the repositories whose full name contains this text.")
+          (example "gh-styr")
+          ;; The command line has no absent string, so the empty one selects
+          ;; every repository.
+          (default "")))
+
 (define force?
   (switch (name 'force)
           (test boolean?)
@@ -73,17 +81,20 @@
                  (subcommands (list (configuration (name 'plan)
                                                    (synopsis
                                                     "Print what differs between the file and GitHub, and change nothing.")
-                                                   (keywords (list config-file)))
+                                                   (keywords (list config-file
+                                                                   repo-pattern)))
 
                                     (configuration (name 'apply)
                                                    (synopsis
                                                     "Send every difference the file declares, and report what was sent.")
-                                                   (keywords (list config-file)))
+                                                   (keywords (list config-file
+                                                                   repo-pattern)))
 
                                     (configuration (name 'check)
                                                    (synopsis
                                                     "Print the difference, and exit 1 when a repository drifted.")
-                                                   (keywords (list config-file)))
+                                                   (keywords (list config-file
+                                                                   repo-pattern)))
 
                                     (configuration (name 'fetch)
                                                    (synopsis
@@ -97,7 +108,8 @@
                                                     "Open a GTK 4 window over the configuration file: plan, apply and fetch from the interface.")
                                                    (keywords (list
                                                               config-file
-                                                              snapshot-file)))))))
+                                                              snapshot-file
+                                                              repo-pattern)))))))
 
 ;;; OPENING THE WINDOW
 
@@ -112,9 +124,9 @@ run of `plan' does not need the GObject bindings installed."
     (lambda (key . args)
       (error "gh-styr: gui needs guile-g-golf and GTK 4; install them, or use plan/apply/check/fetch."))))
 
-(define (run-gui config output)
+(define (run-gui config output pattern)
   "Open the GTK 4 window over CONFIG, writing a snapshot to OUTPUT."
-  ((module-ref (gui-module) 'run-gui) config output))
+  ((module-ref (gui-module) 'run-gui) config output pattern))
 
 ;;; COMMAND OBSERVER
 
@@ -132,21 +144,23 @@ run of `plan' does not need the GObject bindings installed."
   what a pipeline reads."
   (let* ((options (getopt-config-auto command spec))
          (config (option-ref options 'config))
+         (pattern (option-ref options 'repo))
          (status (catch #t
                    (lambda ()
                      (match (full-command options)
                        ((_ "plan")
-                        (plan-config config))
+                        (plan-config config pattern))
                        ((_ "apply")
-                        (apply-config config))
+                        (apply-config config pattern))
                        ((_ "check")
-                        (check-config config))
+                        (check-config config pattern))
                        ((_ "fetch")
                         (snapshot-config (option-ref options 'output)
                                          (option-ref options 'force)))
                        ((_ "gui")
                         (run-gui config
-                                 (option-ref options 'output)))))
+                                 (option-ref options 'output)
+                                 pattern))))
                    (lambda (key . args)
                      (if (eq? key 'match-error)
                          (begin
