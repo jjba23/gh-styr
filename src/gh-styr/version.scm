@@ -17,4 +17,4 @@
   #:export (gh-styr-version))
 
 (define gh-styr-version
-  "0.2.0")
+  "0.3.0")
