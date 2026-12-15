@@ -127,5 +127,36 @@
                                #:name
                                "a repository in the fixture overrides it")))))
 
+(define filter-suite
+  (suite "Choosing the repositories a run selects"
+         (test "an empty pattern selects every repository"
+               (let ((repos (repos! (defaults #:owner "jjba23")
+                                    (repository "gh-styr")
+                                    (repository "maak"))))
+                 (assert-equal #:expect 2
+                               #:got (length (filter-repositories repos "")))
+                 (assert-equal #:expect 2
+                               #:got (length (filter-repositories repos #f)))))
+         (test "a pattern selects the repositories whose name contains it"
+               (let* ((repos (repos! (defaults #:owner "jjba23")
+                                     (repository "gh-styr")
+                                     (repository "maak")
+                                     (repository "my-gh-styr-fork")))
+                      (selected (filter-repositories repos "gh-styr")))
+                 (assert-equal #:expect '("jjba23/gh-styr"
+                                          "jjba23/my-gh-styr-fork")
+                               #:got (map repository-name selected))))
+         (test "the match ignores case"
+               (let ((repos (repos! (defaults #:owner "jjba23")
+                                    (repository "gh-styr"))))
+                 (assert-equal #:expect 1
+                               #:got (length (filter-repositories repos "GH-STYR")))))
+         (test "a pattern that matches nothing selects nothing"
+               (let ((repos (repos! (defaults #:owner "jjba23")
+                                    (repository "gh-styr"))))
+                 (assert-equal #:expect '()
+                               #:got (filter-repositories repos "nope"))))))
+
 (define (spec)
-  (veritas-run defaults-suite name-suite shape-suite loading-suite))
+  (veritas-run defaults-suite name-suite shape-suite loading-suite
+               filter-suite))

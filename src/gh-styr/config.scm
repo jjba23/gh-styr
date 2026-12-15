@@ -33,6 +33,7 @@
                    repository
                    current-repos
                    load-config
+                   filter-repositories
                    repository?
                    repository-name
                    repository-settings))
@@ -156,6 +157,21 @@ file does."
   "Return the repositories the configuration in force declares."
   (when (null? *repositories*)
     (fail "no configuration has been read")) *repositories*)
+
+(define (filter-repositories repositories pattern)
+  "Return the repositories of REPOSITORIES whose name contains PATTERN.
+
+An empty PATTERN or `#f' selects every repository.  The match is a
+case-insensitive substring of the full `OWNER/NAME' name, so a run can pick
+one repository, or one family of them, out of an account."
+  (if (or (not pattern)
+          (string-null? pattern))
+      repositories
+      (let ((needle (string-downcase pattern)))
+        (filter (lambda (repository)
+                  (string-contains (string-downcase (repository-name repository))
+                                   needle))
+                repositories))))
 
 ;;; READING A FILE
 
