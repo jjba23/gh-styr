@@ -7,7 +7,7 @@ and which refusals are worth keeping.
 
 ## Where gh-styr is today
 
-Eight modules under `src/gh-styr/`, about a thousand lines of Guile 3, MIT
+Eleven modules under `src/gh-styr/`, about two thousand lines of Guile 3, MIT
 licensed, with no build step. It configures repositories that already exist: a
 `PATCH` of the settings a file names, and a `PUT` of its topics, through the
 `gh` the operator has already signed in.
@@ -27,6 +27,13 @@ What exists and is tested:
   changes nothing; `apply` sends only the keys that differ, in one `PATCH` and
   one `PUT` per drifting repository; `check` exits non-zero when anything
   drifted, which is what makes it a gate in a pipeline.
+- **A terminal that reads well.** The plan, the apply and the summaries carry
+  a banner, aligned keys and colour where the port can read it, and fall back
+  to plain ASCII text on a pipe.
+- **The same comparison as a window.** `gh-styr gui` builds a GTK 4 window out
+  of g-golf in Guile Scheme: the repositories on one side, the selected
+  repository's description and diff on the other, and Plan, Apply and Fetch
+  calling the same procedures the command line calls.
 - **A transport with no secret of its own.** The requests go through `gh api`,
   so authentication is `gh`'s, and a JSON body reaches it as a file rather than
   as words on a command line.
@@ -40,7 +47,8 @@ What exists and is tested:
 
 What it does not do is stated as plainly. It does not create, delete, rename or
 transfer a repository. It does not touch branch protection, rulesets, labels,
-collaborators, files, releases or actions permissions.
+collaborators, files, releases or actions permissions. The window is a view of
+the file, not an editor: it does not change a setting behind the file's back.
 
 ## The vision
 

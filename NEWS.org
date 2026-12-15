@@ -8,6 +8,38 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.2.0 (2026-12-15)
+
+*** Added
+
+- `gh-styr gui --config FILE --output SNAPSHOT` opens the comparison as a
+  GTK 4 window built entirely from Guile Scheme through g-golf: a sidebar of
+  the declared repositories marked with what drifted, the selected
+  repository's description, topics and diff (the forge's value in red, the
+  file's value in green), and Plan, Apply, Fetch and Load actions with
+  `Alt+P`, `Alt+A`, `Alt+F` and `Alt+L` mnemonics.  There is no UI file and
+  the window calls the same `repository-plan`, `apply-changes!` and
+  `write-snapshot` the command line calls.
+- `(gh-styr style)` and `(gh-styr pretty)`: a banner, aligned key columns and
+  colour for `plan`, `apply`, `check` and `fetch`, with Unicode glyphs on a
+  UTF-8 terminal and ASCII where it is not.  Colour is used only when the
+  output port is a terminal, `NO_COLOR` is unset and `TERM` is not `dumb`.
+- `(gh-styr commands)` exports `repository-plan`, `apply-changes!` and
+  `write-snapshot`, so the window and the terminal share the plan and the
+  requests.
+- A failure on the command line is one marked line naming the cause instead of
+  a backtrace.
+
+*** Changed
+
+- `plan`, `apply`, `check` and `fetch` print a banner, one block per
+  repository and a summary line with the counts coloured.
+- `(gh-styr plan)` exports `shown`, the spelling a change value is printed
+  with.
+- The manifest and `guix.scm` carry `guile-g-golf`, GTK 4 and
+  `gobject-introspection`; the package launcher names the typelibs it was
+  built with, so `gh-styr gui` opens outside a profile too.
+
 ** v0.1.0 (2026-12-12)
 
 *** Added

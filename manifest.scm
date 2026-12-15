@@ -7,10 +7,11 @@
 ;;
 ;; The development environment: Guile, guile-json (the API answers, and the
 ;; bodies this program sends), guile-config (the command line), veritas (the
-;; specs), dokgen and Texinfo (the API reference `maak docs' writes) and
-;; watchexec (the hot-reload loop).  Every `maak' task enters it through
-;; `guix time-machine -C channels.scm', so the Guix revision is the one
-;; `channels.scm' pins.
+;; specs), dokgen and Texinfo (the API reference `maak docs' writes),
+;; watchexec (the hot-reload loop), and guile-g-golf with GTK 4 and
+;; gobject-introspection for the window `gh-styr gui' opens.  Every `maak'
+;; task enters it through `guix time-machine -C channels.scm', so the Guix
+;; revision is the one `channels.scm' pins.
 ;;
 ;; The program itself is never installed here: the tasks run `bin/gh-styr'
 ;; from the checkout, because the checkout under test is the one being
@@ -19,6 +20,8 @@
 
 (use-modules (gnu packages)
              (gnu packages curl)
+             (gnu packages glib)
+             (gnu packages gtk)
              (gnu packages guile)
              (gnu packages guile-xyz)
              (gnu packages rust-apps)
@@ -70,4 +73,7 @@ concurrently by default.")
                           (specification->package "guile-dokgen")
                           (specification->package "texinfo")
                           guile-veritas
-                          watchexec))
+                          watchexec
+                          guile-g-golf
+                          gtk
+                          gobject-introspection))

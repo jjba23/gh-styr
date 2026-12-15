@@ -6,19 +6,24 @@
 ;;; Commentary:
 ;;
 ;; The command line, as a guile-config specification: the program, its
-;; version, and the three subcommands that each take the one keyword this
-;; program has.
+;; version, and the subcommands that each take the keywords this program has.
 ;;
 ;; The exit status is the interface a pipeline reads, so `call' exits with what
 ;; the command answered rather than falling through: `check' answers 1 when a
 ;; repository drifted, and a script that runs it does not have to parse a line
 ;; of output to know.
 ;;
+;; A failure is one marked line rather than a backtrace: the exception is
+;; caught here, its message printed, and the process answers 1.  `gui' is
+;; resolved when it is asked for, because the GTK interface needs the GObject
+;; bindings and the other subcommands do not.
+;;
 ;; @example
 ;; gh-styr plan
 ;; gh-styr apply --config ~/Hacking/repos.scm
 ;; gh-styr check
 ;; gh-styr fetch --output ~/gh-styr.scm
+;; gh-styr gui --config ~/Hacking/repos.scm
 ;; @end example
 
 ;;; Code:
@@ -28,6 +33,7 @@
   #:use-module (config api)
   #:use-module (config licenses)
   #:use-module (gh-styr commands)
+  #:use-module (gh-styr pretty)
   #:use-module (gh-styr version)
   #:use-module (ice-9 format)
   #:use-module (ice-9 match)
@@ -59,7 +65,7 @@
   (configuration (name 'gh-styr)
                  (synopsis "Configure GitHub repositories from a Scheme file.")
                  (description
-                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference. It also writes that file from every repository the token can see, public and private.")
+                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference. It also writes that file from every repository the token can see, public and private, and opens the same comparison as a GTK 4 window built from Guile Scheme.")
                  (version gh-styr-version)
                  (license expat)
                  (author "Josep Bigorra")
@@ -84,7 +90,32 @@
                                                     "Write every repository this account can see, public and private, as a configuration file.")
                                                    (keywords (list
                                                               snapshot-file
-                                                              force?)))))))
+                                                              force?)))
+
+                                    (configuration (name 'gui)
+                                                   (synopsis
+                                                    "Open a GTK 4 window over the configuration file: plan, apply and fetch from the interface.")
+                                                   (keywords (list
+                                                              config-file
+                                                              snapshot-file)))))))
+
+;;; OPENING THE WINDOW
+
+(define (gui-module)
+  "Return the `(gh-styr gui)' interface, or explain what is missing.
+
+The module is resolved here rather than imported at the top of this file so a
+run of `plan' does not need the GObject bindings installed."
+  (catch #t
+    (lambda ()
+      (resolve-interface '(gh-styr gui)))
+    (lambda (key . args)
+      (display (failure "gh-styr gui needs guile-g-golf and GTK 4; install them, or use plan/apply/check/fetch."))
+      (exit 1))))
+
+(define (run-gui config output)
+  "Open the GTK 4 window over CONFIG, writing a snapshot to OUTPUT."
+  ((module-ref (gui-module) 'run-gui) config output))
 
 ;;; COMMAND OBSERVER
 
@@ -101,22 +132,27 @@
   Nothing: the process exits with the status the command answered, which is
   what a pipeline reads."
   (let* ((options (getopt-config-auto command spec))
-         (config (option-ref options
-                             'config)))
-    (catch 'match-error
-           (lambda ()
-             (match (full-command options)
-               ((_ "plan")
-                (exit (plan-config config)))
-               ((_ "apply")
-                (exit (apply-config config)))
-               ((_ "check")
-                (exit (check-config config)))
-               ((_ "fetch")
-                (exit (snapshot-config (option-ref options
-                                                   'output)
-                                       (option-ref options
-                                                   'force))))))
-           (lambda arguments
-             (format #t "ERROR: Command not found: ~a~%~%" command)
-             (emit-help options)))))
+         (config (option-ref options 'config)))
+    (catch #t
+      (lambda ()
+        (match (full-command options)
+          ((_ "plan")
+           (exit (plan-config config)))
+          ((_ "apply")
+           (exit (apply-config config)))
+          ((_ "check")
+           (exit (check-config config)))
+          ((_ "fetch")
+           (exit (snapshot-config (option-ref options 'output)
+                                  (option-ref options 'force))))
+          ((_ "gui")
+           (exit (run-gui config
+                          (option-ref options 'output))))))
+      (lambda (key . args)
+        (if (eq? key 'match-error)
+            (begin
+              (format #t "ERROR: Command not found: ~a~%~%" command)
+              (emit-help options))
+            (begin
+              (display (failure (exception-text key args)))
+              (exit 1)))))))

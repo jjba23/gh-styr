@@ -26,6 +26,8 @@
 , guile
 , guile-json
 , guile-config
+, guile-g-golf ? null
+, gtk ? null
 , source ? ./.
 }:
 
@@ -37,7 +39,13 @@ let
     ".*\\(define gh-styr-version[[:space:]]+\"([0-9]+\\.[0-9]+\\.[0-9]+)\"\\).*"
     versionFile);
 
-  dependencySite = lib.makeSearchPath "share/guile/site/3.0" [ guile-json guile-config ];
+  # The GTK 4 window is optional in this recipe: `callPackage' supplies
+  # guile-g-golf and gtk when nixpkgs carries them, and a checkout without them
+  # still packages the command line.
+  hasGui = guile-g-golf != null && gtk != null;
+
+  dependencySite = lib.makeSearchPath "share/guile/site/3.0"
+    ([ guile-json guile-config ] ++ lib.optional hasGui guile-g-golf);
   dependencyFlags = lib.concatMapStrings (dir: " -L ${dir}")
     (lib.splitString ":" dependencySite);
 in
@@ -47,7 +55,9 @@ stdenv.mkDerivation {
   src = source;
 
   nativeBuildInputs = [ guile ];
-  buildInputs = [ guile guile-json guile-config ];
+  buildInputs = [ guile guile-json guile-config ]
+    ++ lib.optional hasGui guile-g-golf
+    ++ lib.optional hasGui gtk;
 
   # The program talks to github.com, so the test that answers without a network
   # is the one worth running here: the suite is written against a fake `gh', and
@@ -79,6 +89,12 @@ stdenv.mkDerivation {
   postInstall = ''
     ccache=$out/lib/guile/3.0/site-ccache
     for source in $(find "$out/share/guile/site/3.0" -name '*.scm' | sort); do
+      # (gh-styr gui) imports the Gtk typelib when it is compiled, which needs
+      # the GTK typelibs on GI_TYPELIB_PATH; it stays interpreted here, so the
+      # command line builds without GTK and the window compiles on first use.
+      case "$source" in
+        */gh-styr/gui.scm) continue ;;
+      esac
       target="$ccache/''${source#"$out/share/guile/site/3.0/"}"
       mkdir -p "$(dirname "''${target%.scm}.go")"
       guild compile ${dependencyFlags} -L "$out/share/guile/site/3.0" \

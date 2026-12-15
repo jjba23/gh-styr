@@ -41,6 +41,7 @@ gh-styr fetch    # write every repository you can see as a file
 gh-styr plan     # what differs from the file
 gh-styr apply    # make it so
 gh-styr check    # exit 1 when a repository drifted
+gh-styr gui      # the same comparison in a GTK 4 window
 #+end_src
 
 A repository setting lives in a web page nobody reads twice, and it survives
@@ -52,10 +53,12 @@ Gh-styr makes the answer a file you can diff:
 
 #+begin_src sh
 $ gh-styr plan
-gh-styr
-  has-wiki?: #t -> #f
-  topics: (guile scheme) -> (guile scheme lisp github)
-2 repositories, 2 changes, 1 drifting
+gh-styr 0.2.0 · plan
+────────────────────────────────────────────────────
+  jjba23/gh-styr  ● 2 changes
+    has-wiki?  #t → #f
+    topics     ("guile" "scheme") → ("guile" "scheme" "lisp" "github")
+  2 repositories · 2 changes · 1 drifting
 #+end_src
 
 * Why Scheme, and why a program
@@ -81,12 +84,14 @@ That buys three things a YAML file cannot:
   not know, a topic that is not lowercase, a boolean that is the string
   `"true"`: each is an error that names the key, before a single request is
   sent.  A YAML file with a typo is a setting that quietly does not apply.
+
 * Quick start
 
 You need [[https://www.gnu.org/software/guile/][GNU Guile]] 3, guile-json,
 guile-config, and a [[https://cli.github.com/][`gh']] that is already signed in
 (`gh auth login`).  The token stays where `gh' keeps it; nothing in this tree
-ever holds one.
+ever holds one.  The GTK 4 window additionally needs guile-g-golf, GTK 4 and
+gobject-introspection.
 
 From a checkout, the program runs inside the environment `channels.scm` pins:
 
@@ -108,6 +113,13 @@ guix time-machine -C channels.scm -- shell -m manifest.scm -- \
 A repository that does not exist is an error rather than something gh-styr
 creates: it configures repositories, it does not make them, and `gh repo
 create` is one line away.
+
+The same checkout opens the window:
+
+#+begin_src sh
+guix time-machine -C channels.scm -- shell -m manifest.scm -- \
+     ./bin/gh-styr gui --config examples/repos.scm
+#+end_src
 
 * The configuration file
 
@@ -227,6 +239,30 @@ second as an `apply` can report a setting that has already moved.  Running it
 again is the answer; gh-styr has no retry of its own, because a program that
 retries a comparison can hide the difference it exists to report.
 
+** Colour and the terminal
+
+`plan`, `apply`, `check` and `fetch` open with a banner, print one aligned
+block per repository and a coloured summary line.  Colour is used only when
+the output port is a terminal and `NO_COLOR` is unset, and `TERM=dumb` turns it
+off; the glyphs (`→`, `✓`, `●`) are Unicode when the port is encoded UTF-8 and
+ASCII (`->`, `ok`, `*`) when it is not.  A pipe therefore reads plainly, and a
+failure is one marked line naming the cause instead of a backtrace.
+
+** The GTK 4 window
+
+`gh-styr gui --config FILE --output SNAPSHOT` opens the same comparison as a
+GTK 4 window.  The sidebar lists the repositories the file declares — a yellow
+dot when one drifted, a green tick when it matches, and the count of its
+changes — and beside it the selected repository's description, topics and
+diff: what the forge holds in red, what the file asks for in green.
+
+`Plan` asks GitHub about every repository, `Apply` sends the drifted ones,
+`Fetch` writes a snapshot to the output entry, and `Load` reads whatever the
+configuration entry names.  The same actions are on `Alt+P`, `Alt+A`, `Alt+F`
+and `Alt+L`.  Every widget is built from Guile Scheme through g-golf: there is
+no UI file, and the window calls the same `(gh-styr commands)` procedures the
+command line calls, so a plan in the window is the plan on the terminal.
+
 ** `fetch`
 
 `fetch` is the same reading turned around: it writes the file instead of
@@ -264,6 +300,8 @@ left as it is on the forge.
   repository the file names.  The `repo` scope is enough for repository
   settings, and it is what lets `fetch` see the private ones; the security
   analysis toggles need admin rights on that repository.
+- `guile-g-golf`, GTK 4 and `gobject-introspection` for `gh-styr gui`; the
+  other subcommands run without them.  The manifest and `guix.scm` carry them.
 
 * Development
 
@@ -292,6 +330,9 @@ files, releases and actions permissions are all out of scope for now, and
 `VISION.md` says which of them are in scope and what the question is that has
 to be answered first.  Nothing is managed that this README does not list: a
 setting gh-styr has no key for is a setting it will never move.
+
+The window is a view of the file, not an editor: it plans, applies and fetches,
+and a setting is still changed by editing the file.
 
 * License
 
