@@ -117,7 +117,7 @@ GI_TYPELIB_PATH=~a${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}
 XDG_DATA_DIRS=~a${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}
 GSETTINGS_SCHEMA_DIR=~a:~a
 export GI_TYPELIB_PATH XDG_DATA_DIRS GSETTINGS_SCHEMA_DIR
-exec ~a -C ~a/lib/guile/3.0/site-ccache ~a -c '(begin (use-modules (gh-styr cli)) (call (command-line) spec))' \"$@\"~%"
+exec ~a ~a -c '(begin (use-modules (gh-styr cli)) (call (command-line) spec))' \"$@\"~%"
                      typelibs
                      data-dirs
                      (string-append (assoc-ref inputs "glib")
@@ -125,18 +125,17 @@ exec ~a -C ~a/lib/guile/3.0/site-ccache ~a -c '(begin (use-modules (gh-styr cli)
                      (string-append (assoc-ref inputs "gtk")
                                     "/share/glib-2.0/schemas")
                      (string-append (assoc-ref inputs "guile") "/bin/guile")
-                     out
                      (string-join (map (lambda (directory)
                                          (format #f
-                                                 "-L ~a/share/guile/site/3.0"
-                                                 directory))
+                                                 "-L ~a/share/guile/site/3.0 -C ~a/lib/guile/3.0/site-ccache"
+                                                 directory directory))
                                        (list out
                                              (assoc-ref inputs "guile-json")
                                              (assoc-ref inputs "guile-config")
                                              (assoc-ref inputs "guile-g-golf")))
-                                  " "))
+                                  " ")))
                   #:encoding "UTF-8")
-                (chmod (string-append bin "/gh-styr") #o755))))))))
+                (chmod (string-append bin "/gh-styr") #o755)))))))
     (inputs (list guile-3.0
                   gtk
                   glib
