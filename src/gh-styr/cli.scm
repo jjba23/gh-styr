@@ -110,8 +110,7 @@ run of `plan' does not need the GObject bindings installed."
     (lambda ()
       (resolve-interface '(gh-styr gui)))
     (lambda (key . args)
-      (display (failure "gh-styr gui needs guile-g-golf and GTK 4; install them, or use plan/apply/check/fetch."))
-      (exit 1))))
+      (error "gh-styr: gui needs guile-g-golf and GTK 4; install them, or use plan/apply/check/fetch."))))
 
 (define (run-gui config output)
   "Open the GTK 4 window over CONFIG, writing a snapshot to OUTPUT."
@@ -132,27 +131,31 @@ run of `plan' does not need the GObject bindings installed."
   Nothing: the process exits with the status the command answered, which is
   what a pipeline reads."
   (let* ((options (getopt-config-auto command spec))
-         (config (option-ref options 'config)))
-    (catch #t
-      (lambda ()
-        (match (full-command options)
-          ((_ "plan")
-           (exit (plan-config config)))
-          ((_ "apply")
-           (exit (apply-config config)))
-          ((_ "check")
-           (exit (check-config config)))
-          ((_ "fetch")
-           (exit (snapshot-config (option-ref options 'output)
-                                  (option-ref options 'force))))
-          ((_ "gui")
-           (exit (run-gui config
-                          (option-ref options 'output))))))
-      (lambda (key . args)
-        (if (eq? key 'match-error)
-            (begin
-              (format #t "ERROR: Command not found: ~a~%~%" command)
-              (emit-help options))
-            (begin
-              (display (failure (exception-text key args)))
-              (exit 1)))))))
+         (config (option-ref options 'config))
+         (status (catch #t
+                   (lambda ()
+                     (match (full-command options)
+                       ((_ "plan")
+                        (plan-config config))
+                       ((_ "apply")
+                        (apply-config config))
+                       ((_ "check")
+                        (check-config config))
+                       ((_ "fetch")
+                        (snapshot-config (option-ref options 'output)
+                                         (option-ref options 'force)))
+                       ((_ "gui")
+                        (run-gui config
+                                 (option-ref options 'output)))))
+                   (lambda (key . args)
+                     (if (eq? key 'match-error)
+                         (begin
+                           (format #t "ERROR: Command not found: ~a~%~%"
+                                   command)
+                           (emit-help options) 0)
+                         (begin
+                           (display (failure (exception-text key args)))
+                           1))))))
+    ;; The exit happens outside the handler, so a command's own `exit' is not
+    ;; mistaken for a failure.
+    (exit status)))
