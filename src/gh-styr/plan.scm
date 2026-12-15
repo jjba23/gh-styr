@@ -35,6 +35,7 @@
                     change-to
                     plan-changes
                     plan-text
+                    shown
                     changes->patch-body
                     changes->topics))
 
