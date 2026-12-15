@@ -8,6 +8,31 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.3.0 (2026-12-15)
+
+*** Added
+
+- `--repo TEXT` on `plan`, `apply`, `check` and `gui`: the declared
+  repositories whose full `OWNER/NAME` name contains TEXT, matched without
+  case.  A pattern that matches nothing is an error naming the pattern;
+  `fetch` still snapshots the whole account.
+- `(gh-styr config)` exports `filter-repositories`, and `(gh-styr commands)`
+  exports `select-repositories`, so the command line and the window select
+  repositories the same way.
+- The GTK 4 window has a filter entry above the sidebar: it narrows the list
+  and scopes what `Plan` and `Apply` touch, and `--repo` prefills it.
+- `Plan` and `Apply` report progress one repository at a time in the status
+  bar, iterating the main context and synchronising the display between
+  requests, with a busy guard so a second click cannot start a plan on top of
+  a running one.
+- `Overwrite` (`Alt+O`) beside the snapshot entry lets `Fetch` replace an
+  existing file, the `--force` of the command line.
+
+*** Changed
+
+- The GUI's sidebar rows keep their mark, name and change count aligned after
+  the filter rebuilds them.
+
 ** v0.2.0 (2026-12-15)
 
 *** Added

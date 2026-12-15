@@ -248,6 +248,22 @@ off; the glyphs (`→`, `✓`, `●`) are Unicode when the port is encoded UTF-8
 ASCII (`->`, `ok`, `*`) when it is not.  A pipe therefore reads plainly, and a
 failure is one marked line naming the cause instead of a backtrace.
 
+** Selecting repositories
+
+`plan`, `apply`, `check` and `gui` take `--repo TEXT`, which selects the
+declared repositories whose full `OWNER/NAME` name contains TEXT, ignoring
+case:
+
+#+begin_src sh
+gh-styr plan --repo gh-styr     # only the repositories with "gh-styr" in the name
+gh-styr apply --repo gh-styr    # send the drift of that same selection
+gh-styr gui --repo gh-styr      # open the window with the filter filled in
+#+end_src
+
+A pattern that matches no repository is an error naming the pattern, rather
+than a run that quietly checks nothing.  `fetch` takes no `--repo`: it is a
+snapshot of the whole account.
+
 ** The GTK 4 window
 
 `gh-styr gui --config FILE --output SNAPSHOT` opens the same comparison as a
@@ -256,12 +272,20 @@ dot when one drifted, a green tick when it matches, and the count of its
 changes — and beside it the selected repository's description, topics and
 diff: what the forge holds in red, what the file asks for in green.
 
-`Plan` asks GitHub about every repository, `Apply` sends the drifted ones,
-`Fetch` writes a snapshot to the output entry, and `Load` reads whatever the
-configuration entry names.  The same actions are on `Alt+P`, `Alt+A`, `Alt+F`
-and `Alt+L`.  Every widget is built from Guile Scheme through g-golf: there is
-no UI file, and the window calls the same `(gh-styr commands)` procedures the
-command line calls, so a plan in the window is the plan on the terminal.
+The filter entry above the sidebar narrows both the list and what `Plan` and
+`Apply` touch, matching the same way `--repo` does; `--repo` is the filter
+already filled in when the window opens.  A long plan reports progress one
+repository at a time, with the counts in the status bar, so sixty repositories
+do not look like a frozen window.
+
+`Plan` asks GitHub about every visible repository, `Apply` sends the drifted
+ones, `Fetch` writes a snapshot to the output entry, and `Load` reads whatever
+the configuration entry names.  `Overwrite` lets `Fetch` replace an existing
+file, which is the `--force` of the command line.  The same actions are on
+`Alt+P`, `Alt+A`, `Alt+F`, `Alt+O` and `Alt+L`.  Every widget is built from
+Guile Scheme through g-golf: there is no UI file, and the window calls the same
+`(gh-styr commands)` procedures the command line calls, so a plan in the
+window is the plan on the terminal.
 
 ** `fetch`
 

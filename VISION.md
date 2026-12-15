@@ -29,11 +29,14 @@ What exists and is tested:
   drifted, which is what makes it a gate in a pipeline.
 - **A terminal that reads well.** The plan, the apply and the summaries carry
   a banner, aligned keys and colour where the port can read it, and fall back
-  to plain ASCII text on a pipe.
+  to plain ASCII text on a pipe. `--repo` narrows a run to the repositories a
+  text pattern names, and a pattern that matches none is an error rather than
+  an empty pass.
 - **The same comparison as a window.** `gh-styr gui` builds a GTK 4 window out
   of g-golf in Guile Scheme: the repositories on one side, the selected
-  repository's description and diff on the other, and Plan, Apply and Fetch
-  calling the same procedures the command line calls.
+  repository's description and diff on the other, a filter that scopes the
+  list and the actions, progress one repository at a time, and Plan, Apply and
+  Fetch calling the same procedures the command line calls.
 - **A transport with no secret of its own.** The requests go through `gh api`,
   so authentication is `gh`'s, and a JSON body reaches it as a file rather than
   as words on a command line.
