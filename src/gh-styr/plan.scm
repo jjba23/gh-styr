@@ -8,11 +8,11 @@
 ;; The difference between what a file declares and what the forge holds, and
 ;; the request that closes it.
 ;;
-;; Everything here is a pure function of three values: the settings declared,
-;; the answer `GET /repos/OWNER/NAME' gave, and the topics it did not carry.
-;; Nothing is read, nothing is sent, and nothing is logged -- which is what
-;; lets `plan' print the same difference that `apply' sends, and lets a spec
-;; assert on both without a network.
+;; Everything here is a pure function of what the file declares and what the
+;; forge answered for it: the settings, the topics, the analysis switches, the
+;; rulesets and the branch protections.  Nothing is read, nothing is sent, and
+;; nothing is logged -- which is what lets `plan' print the same difference that
+;; `apply' sends, and lets a spec assert on both without a network.
 ;;
 ;; Two comparisons are worth stating because both are easy to get wrong.  A
 ;; key the answer omits is not a key to skip: it is a key the forge has off,

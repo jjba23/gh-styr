@@ -14,10 +14,13 @@
 ;; keyword and its value are collected exactly as written, and the work of
 ;; saying what a value means belongs to `(gh-styr settings)'.
 ;;
-;; `#:owner' is the one key that is not a setting.  A repository is named by
-;; the owner and the name GitHub knows it by, and writing the owner on every
-;; line is the sort of repetition a defaults form exists to remove -- so it is
-;; read once, used to complete a bare name, and never sent.
+;; `#:owner' and the keys that travel on endpoints of their own -- `#:branches',
+;; `#:rulesets' and the three analysis switches -- are not settings.  A
+;; repository is named by the owner and the name GitHub knows it by, and writing
+;; the owner on every line is the sort of repetition a defaults form exists to
+;; remove -- so it is read once, used to complete a bare name, and never sent.
+;; The others are checked by the module that owns them and kept beside the
+;; settings rather than among them.
 
 ;;; Code:
 

@@ -73,7 +73,7 @@
   (configuration (name 'gh-styr)
                  (synopsis "Configure GitHub repositories from a Scheme file.")
                  (description
-                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on and the security analysis it runs -- compares that with what the forge actually holds, and applies the difference. It also writes that file from every repository the token can see, public and private, and opens the same comparison as a GTK 4 window built from Guile Scheme.")
+                  "gh-styr reads a Scheme file that says what each of your GitHub repositories should look like -- its description, its topics, the merge buttons it offers, the features it switches on, the analysis it runs and the rulesets it holds -- compares that with what the forge actually holds, and applies the difference. It also writes that file from every repository the token can see, public and private, and opens the same comparison as a GTK 4 window built from Guile Scheme.")
                  (version gh-styr-version)
                  (license expat)
                  (author "Josep Bigorra")

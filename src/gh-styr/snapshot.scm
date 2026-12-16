@@ -14,10 +14,11 @@
 ;; back the way `decode-setting' reads it, which is what makes the plan over a
 ;; freshly fetched file empty: the file says exactly what the forge holds.
 ;;
-;; Two values are not written down.  A topic list is left to `declaration',
-;; which appends it, because it comes from an endpoint of its own; and an enum
-;; spelling GitHub has grown since this version read the table is dropped,
-;; because a file stating it would be refused when it was loaded.
+;; What does not come from `GET /repos/OWNER/NAME' is not read here either: a
+;; topic list, the analysis switches, the branch protections and the rulesets
+;; are appended by `declaration', because each of them comes from an endpoint of
+;; its own.  An enum spelling GitHub has grown since this version read the table
+;; is dropped, because a file stating it would be refused when it was loaded.
 
 ;;; Code:
 
