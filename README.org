@@ -281,15 +281,28 @@ is created rather than only replaced.
 
 A rule type this program does not know is an error when the file names it, and
 one the forge reports is a change to `apply` rather than something guessed at:
-a live ruleset carrying one is reported, not diffed rule by rule.
+a live ruleset carrying one is reported, not diffed rule by rule.  The rules
+that are not in the table below — `merge-queue`, `workflows`, the commit and
+branch name patterns — are the ones that fall in that class.
 
 | `ruleset-rule` type | Parameters and their defaults |
 |---------------------+-------------------------------|
-| `deletion`, `non-fast-forward`, `required-linear-history`, `required-signatures` | none |
+| `creation`, `deletion`, `non-fast-forward`, `required-linear-history`, `required-signatures` | none |
+| `update` | `#:update-allows-fetch-and-merge?` (`#f`) |
 | `pull-request` | `#:required-approving-review-count` (0), `#:dismiss-stale-reviews-on-push?` (`#f`), `#:require-code-owner-review?` (`#f`), `#:require-last-push-approval?` (`#f`), `#:required-review-thread-resolution?` (`#f`), `#:require-extra-approval-for-unattributed-changes?` (`#f`), `#:allowed-merge-methods` (`'(merge squash rebase)`), `#:required-reviewers` (`#()`) |
+| `required-status-checks` | `#:checks` (`#()`), `#:strict-required-status-checks-policy?` (`#f`), `#:do-not-enforce-on-create?` (`#f`) |
 | `copilot-code-review` | `#:review-on-push?` (`#f`), `#:review-draft-pull-requests?` (`#f`) |
 | `code-scanning` | `#:tools` — a non-empty list of `code-scanning-tool` forms |
 | `code-quality` | `#:severity` — `errors`, `warnings`, `notes` or `all` |
+
+`#:required-reviewers` and `#:checks` carry JSON objects as they come: GitHub
+reports them as arrays of objects, and a file may write the same thing as a
+list of alists — an empty list and an empty array are one answer.
+
+A branch a ruleset covers is listed as protected by GitHub and has no classic
+protection of its own; `plan` reads that as every default, and `fetch` leaves
+it out of the `branch` forms, because a `branch` form for it would state a
+protection the forge does not hold.
 
 #+begin_src scheme
 (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher
@@ -327,6 +340,15 @@ differs is a `PATCH` of the field it names — the two AI Scan switches travel
 together in one request.  The default setup's own keys (`query_suite`,
 `languages`, `threat_model`) are left where they are: what is managed is
 whether the analysis runs.
+
+A repository that cannot report an analysis — archived, private on a plan
+without the product, or one the token does not administer — answers 403 or 404
+where a repository that has it answers 200.  That reads as the switch being
+off, so `plan` shows it as a difference the file asks for and `fetch` writes
+`#:codeql? #f` for it, rather than a run that stops at the first archived
+repository.  A rate limit answers 403 too and still fails the run: that is the
+run that failed, not the repository without an answer.  The same holds for
+rulesets: a repository that cannot hold them answers 403 and holds none.
 
 ** Topics
 

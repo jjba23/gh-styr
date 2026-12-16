@@ -8,6 +8,45 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.6.0 (2026-12-16)
+
+*** Fixed
+
+- A repository that cannot report the analysis — archived, private on a plan
+  without the product, or one the token does not administer — answers 403 or
+  404 for the code scanning endpoints, and `fetch` stopped at the first of
+  them.  Those two statuses now read as "not reported": the switch is off, the
+  plan shows it as a difference, and the snapshot states `#:codeql? #f`.  A
+  rate limit is a 403 too and still fails the run, because that is the run that
+  failed and not the repository without an answer.
+- A branch a ruleset covers is listed as protected by GitHub and its protection
+  endpoint answers 404 "Branch not protected".  `branch-protection` reads that
+  as every default, and `protected-branches` leaves the branch out, so `fetch`
+  no longer stops on the first repository whose default branch a ruleset
+  protects — which was every repository with a ruleset.
+- A repository that cannot hold rulesets — private, on a plan without them —
+  answers 403 for the ruleset listing; it holds none rather than failing the
+  run.
+- `#:required-reviewers` and `#:checks` compare in one JSON shape: an empty
+  list and an empty array are the same answer, so a file that writes a list
+  where GitHub reports an array no longer drifts forever.
+
+*** Added
+
+- `creation`, `update` and `required-status-checks` are rules the table knows,
+  so a ruleset that uses them is stated and diffed instead of being reported as
+  one this version cannot read: `#:update-allows-fetch-and-merge?`,
+  `#:checks`, `#:strict-required-status-checks-policy?` and
+  `#:do-not-enforce-on-create?`.
+
+*** Verified
+
+- `gh-styr fetch` over the whole account writes 140 repositories, 48 of them
+  with rulesets, and `gh-styr plan` over the file it wrote reports no drift.
+- Specs cover the absent answers (403 and 404 against 200, and a rate limit
+  that still raises), a branch only a ruleset protects, and the JSON shape of
+  a parameter passed through.
+
 ** v0.5.0 (2026-12-16)
 
 *** Added
