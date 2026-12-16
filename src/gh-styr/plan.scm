@@ -29,11 +29,14 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
   #:use-module (srfi srfi-13)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr settings)
   #:export (change? change-key
                     change-from
                     change-to
                     plan-changes
+                    branch-changes
+                    branch-change?
                     plan-text
                     shown
                     changes->patch-body
@@ -96,6 +99,42 @@ topics endpoint gave.  A setting the file does not name is not compared."
   (append (setting-changes declared live)
           (topics-changes declared live-topics)))
 
+;;; BRANCH PROTECTION
+
+(define (branch-change-key branch key)
+  "Return the change key for the branch setting KEY on BRANCH.
+
+The key carries the branch name so a plan of a repository with several
+protected branches reads as one list, and a change names both the branch and
+the setting it is about."
+  (string->symbol (format #f "branch ~a: ~a" (branch-name branch) key)))
+
+(define (branch-change? branch change)
+  "Return #t when CHANGE is about BRANCH's protection."
+  (string-prefix? (format #f "branch ~a: " (branch-name branch))
+                  (symbol->string (change-key change))))
+
+(define (branch-changes branch live)
+  "Return every change BRANCH's declaration needs, given its LIVE protection.
+
+LIVE is the answer `GET .../branches/BRANCH/protection' gave, or `#f' when the
+branch is not protected.  A branch form states its whole protection, so every
+key is compared, an unwritten one against its GitHub default."
+  (let ((live-options (branch-live-options live)))
+    (filter-map (lambda (pair)
+                  (let ((key (car pair))
+                        (wanted (cdr pair))
+                        (held (let ((live-pair (assoc (car pair)
+                                                      live-options)))
+                                (if live-pair
+                                    (cdr live-pair)
+                                    '()))))
+                    (if (branch-option-equal? key held wanted)
+                        #f
+                        (make-change (branch-change-key branch key)
+                                     held wanted))))
+                (branch-options branch))))
+
 ;;; THE REQUEST
 
 (define (assoc-set alist key value)
@@ -121,16 +160,19 @@ topics endpoint gave.  A setting the file does not name is not compared."
   "Return the `PATCH' body CHANGES ask for, or `()' when none of them is one.
 
 Topics are not in it: a topic change is a `PUT' on an endpoint of its own, and
-`changes->topics' carries it."
+`changes->topics' carries it.  Neither are branch protection changes, which
+travel as their own request per branch."
   (fold (lambda (change body)
-          (if (eq? (change-key change)
-                   'topics) body
-              (let* ((setting (setting-for (change-key change)))
-                     (encoded (encode-setting setting
-                                              (change-to change))))
-                (body-set body
-                          (car encoded)
-                          (cdr encoded)))))
+          (let ((setting (setting-for (change-key change))))
+            (if (or (eq? (change-key change)
+                         'topics)
+                    (not setting))
+                body
+                (let ((encoded (encode-setting setting
+                                               (change-to change))))
+                  (body-set body
+                            (car encoded)
+                            (cdr encoded))))))
         '() changes))
 
 (define (changes->topics changes)

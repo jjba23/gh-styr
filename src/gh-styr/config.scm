@@ -28,7 +28,9 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
   #:use-module (srfi srfi-13)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr settings)
+  #:re-export (branch)
   #:export (repos! defaults
                    repository
                    current-repos
@@ -36,14 +38,17 @@
                    filter-repositories
                    repository?
                    repository-name
-                   repository-settings))
+                   repository-settings
+                   repository-branches))
 
 ;; A repository as the program uses it: the full name every request is built
-;; from, and the settings that were declared for it.
+;; from, the settings that were declared for it, and the branch protections it
+;; declares.
 (define-record-type <repository>
-  (make-repository name settings) repository?
+  (make-repository name settings branches) repository?
   (name repository-name)
-  (settings repository-settings))
+  (settings repository-settings)
+  (branches repository-branches))
 
 ;; A form as it was written: `defaults' with no name, or `repository' with
 ;; the name its author gave it.
@@ -119,12 +124,17 @@ default\" is not a default."
   "Return the repository DECLARATION declares, over the SHARED defaults."
   (let* ((options (merge-settings shared
                                   (declaration-options declaration)))
+         (branches (check-branches (let ((pair (assoc 'branches options)))
+                                     (if pair
+                                         (cdr pair)
+                                         '()))))
          (settings (expand-settings (filter (lambda (pair)
-                                              (not (eq? (car pair)
-                                                        'owner))) options))))
+                                              (not (memq (car pair)
+                                                         '(owner branches))))
+                                            options))))
     (make-repository (full-name (declaration-name declaration)
                                 (assoc-ref options
-                                           'owner)) settings)))
+                                           'owner)) settings branches)))
 
 (define (repos! . declarations)
   "Keep the repositories DECLARATIONS declare, and return them.

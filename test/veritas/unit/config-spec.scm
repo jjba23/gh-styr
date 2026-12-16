@@ -4,6 +4,7 @@
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 (define-module (veritas unit config-spec)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr config)
   #:use-module (veritas all))
 
@@ -157,6 +158,60 @@
                  (assert-equal #:expect '()
                                #:got (filter-repositories repos "nope"))))))
 
+(define branches-suite
+  (suite "Branch protection in a declaration"
+         (test "a repository carries the branches it declares"
+               (let* ((repos (repos!
+                              (repository "jjba23/one"
+                                          #:branches
+                                          (list (branch "trunk"
+                                                        #:enforce-admins? #t)))))
+                      (branches (repository-branches (car repos)))
+                      (trunk (car branches)))
+                 (assert-equal #:expect 1
+                               #:got (length branches))
+                 (assert-equal #:expect "trunk"
+                               #:got (branch-name trunk))
+                 (assert-eq #:expect #t
+                            #:got (assoc-ref (branch-options trunk)
+                                             'enforce-admins?))))
+         (test "defaults may state the branches a repository shares"
+               (let* ((repos (repos!
+                              (defaults
+                               #:owner "jjba23"
+                               #:branches
+                               (list (branch "trunk" #:enforce-admins? #t)))
+                              (repository "one")
+                              (repository "two"
+                                          #:branches (list (branch "main")))))
+                      (one (repository-branches (car repos)))
+                      (two (repository-branches (cadr repos))))
+                 (assert-equal #:expect "trunk"
+                               #:got (branch-name (car one)))
+                 (assert-equal #:expect "main"
+                               #:got (branch-name (car two)))))
+         (test "two branches with one name in one repository are refused"
+               (assert-error (lambda ()
+                               (repos!
+                                (repository "one"
+                                            #:branches
+                                            (list (branch "trunk")
+                                                  (branch "trunk")))))))
+         (test "branches must be branch forms"
+               (assert-error (lambda ()
+                               (repos!
+                                (repository "one"
+                                            #:branches (list "trunk"))))))
+         (test "a branch key is not a repository setting"
+               (let* ((repos (repos!
+                              (repository "jjba23/one"
+                                          #:branches
+                                          (list (branch "trunk"
+                                                        #:enforce-admins? #t)))))
+                      (settings (repository-settings (car repos))))
+                 (assert-false (assoc 'branches settings)
+                               #:name "the branches live beside the settings")))))
+
 (define (spec)
   (veritas-run defaults-suite name-suite shape-suite loading-suite
-               filter-suite))
+               filter-suite branches-suite))

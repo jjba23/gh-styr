@@ -1,0 +1,4 @@
+[[
+  {"name": "trunk", "protected": true, "commit": {"sha": "a5af54c"}},
+  {"name": "unprotected", "protected": false, "commit": {"sha": "a5af54c"}}
+]]

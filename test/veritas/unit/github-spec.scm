@@ -137,9 +137,38 @@ what they contain rather than by their order."
                                 #:got
                                 "--method PUT /repos/jjba23/gh-styr/topics"))))
 
+(define branches-suite
+  (suite "Branch protection requests"
+         (test "a branch name is one URL path segment"
+               (assert-equal #:expect "release%2F1.0"
+                             #:got (url-encode-segment "release/1.0")))
+         (test "a protected branch answers its protection"
+               (assert-eq #:expect #t
+                          #:got (assoc-ref (assoc-ref (branch-protection
+                                                       "jjba23/gh-styr" "trunk")
+                                                      "enforce_admins")
+                                           "enabled")))
+         (test "an unprotected branch has no protection to read"
+               (assert-eq #:expect #f
+                          #:got (branch-protection "jjba23/gh-styr"
+                                                   "unprotected")))
+         (test "the protected branches are listed with their protection"
+               (let ((branches (protected-branches "jjba23/gh-styr")))
+                 (assert-equal #:expect 1
+                               #:got (length branches))
+                 (assert-equal #:expect "trunk"
+                               #:got (car (car branches)))))
+         (test "a protection write names the branch endpoint"
+               (put-branch-protection! "jjba23/gh-styr" "release/1.0"
+                                       '(("enforce_admins" . #t)))
+               (assert-contains #:expect (recorded "calls")
+                #:got
+                "--method PUT /repos/jjba23/gh-styr/branches/release%2F1.0/protection"))))
+
 (define (spec)
   (unless (file-exists? SCRATCH)
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run argv-suite reading-suite listing-suite writing-suite))
+  (veritas-run argv-suite reading-suite listing-suite writing-suite
+               branches-suite))

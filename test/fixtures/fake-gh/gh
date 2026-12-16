@@ -51,6 +51,23 @@ case "$args" in
         # snapshot that read only the listing wrong.
         cat "$here/user-repos.json"
         ;;
+    *"/branches?per_page=100"*)
+        # The branches listing is one page of branches; a protected one says
+        # so in the listing before its own protection is read.
+        cat "$here/branches.json"
+        ;;
+    *"--method PUT"*"/protection"*)
+        cat "$here/branch-protection.json"
+        ;;
+    *"/branches/"*"/protection"*)
+        cat "$here/branch-protection.json"
+        ;;
+    *"/branches/unprotected"*)
+        printf '{"name": "unprotected", "protected": false}\n'
+        ;;
+    *"/branches/"*)
+        printf '{"name": "trunk", "protected": true}\n'
+        ;;
     *"--method PUT"*"/topics"*)
         printf '{"names": []}\n'
         ;;

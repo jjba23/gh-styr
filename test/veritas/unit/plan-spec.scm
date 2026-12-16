@@ -4,10 +4,22 @@
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 (define-module (veritas unit plan-spec)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr plan)
   #:use-module (gh-styr settings)
   #:use-module (srfi srfi-1)
   #:use-module (veritas all))
+
+;; The answer a branch protection read gives for trunk: one strict check and
+;; two switches, every other key at its default.
+(define BRANCH-LIVE
+  '(("required_status_checks"
+     ("strict" . #t)
+     ("contexts" . #("a" "b")))
+    ("enforce_admins"
+     ("enabled" . #t))
+    ("required_linear_history"
+     ("enabled" . #t))))
 
 ;;; HELPERS
 
@@ -161,5 +173,62 @@
                                                     '())
                                 #:got "no drift"))))
 
+(define branch-suite
+  (suite "The differences a branch protection declaration needs"
+         (test "a declaration matching the live protection has no changes"
+               (assert-equal #:expect '()
+                             #:got (branch-changes
+                                    (branch "trunk"
+                                            #:required-checks '("b" "a")
+                                            #:strict-checks? #t
+                                            #:enforce-admins? #t
+                                            #:required-linear-history? #t)
+                                    BRANCH-LIVE)))
+         (test "a reordered check list is not a change"
+               (assert-equal #:expect '()
+                             #:got (branch-changes
+                                    (branch "trunk"
+                                            #:required-checks '("b" "a")
+                                            #:strict-checks? #t
+                                            #:enforce-admins? #t
+                                            #:required-linear-history? #t)
+                                    BRANCH-LIVE)))
+         (test "a switch that differs is one named change"
+               (let ((changes (branch-changes
+                               (branch "trunk"
+                                       #:required-checks '("a" "b")
+                                       #:strict-checks? #t
+                                       #:enforce-admins? #f
+                                       #:required-linear-history? #t)
+                               BRANCH-LIVE)))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                        "branch trunk: enforce-admins?")
+                               #:got (change-key (car changes)))
+                 (assert-eq #:expect #t
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect #f
+                            #:got (change-to (car changes)))))
+         (test "an unprotected branch is compared against the defaults"
+               (assert-equal #:expect '()
+                             #:got (branch-changes (branch "trunk") #f))
+               (let ((changes (branch-changes
+                               (branch "trunk" #:enforce-admins? #t)
+                               #f)))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-eq #:expect #f
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect #t
+                            #:got (change-to (car changes)))))
+         (test "a change names the branch it belongs to"
+               (let ((change (car (branch-changes
+                                   (branch "trunk" #:enforce-admins? #t)
+                                   #f))))
+                 (assert-true (branch-change? (branch "trunk") change))
+                 (assert-false (branch-change? (branch "trunk-2") change))))))
+
 (define (spec)
-  (veritas-run comparison-suite topics-suite body-suite text-suite))
+  (veritas-run comparison-suite topics-suite body-suite text-suite
+               branch-suite))

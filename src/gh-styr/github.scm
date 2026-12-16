@@ -30,6 +30,7 @@
   #:use-module (ice-9 popen)
   #:use-module (ice-9 textual-ports)
   #:use-module (json)
+  #:use-module (rnrs bytevectors)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
   #:export (gh-program api-argv
@@ -40,8 +41,12 @@
                        all-repositories
                        repository-state
                        repository-topics
+                       protected-branches
+                       branch-protection
                        patch-repository!
-                       put-topics!))
+                       put-topics!
+                       put-branch-protection!
+                       url-encode-segment))
 
 ;; The program a request is made with.  It is the GitHub CLI the operator has
 ;; signed in, unless a spec says otherwise.
@@ -177,6 +182,72 @@ pages come back as an array of arrays, so the entries are one level down."
 
 ;;; THE TWO REQUESTS THAT CLOSE A DIFFERENCE
 
+(define (url-encode-segment segment)
+  "Return SEGMENT percent-encoded for use as one URL path segment.
+
+A branch name may carry a slash (`release/1.0') or another character a path
+would read as structure, so the branch is encoded before it names an endpoint."
+  (let loop ((bytes (bytevector->u8-list (string->utf8 segment)))
+             (parts '()))
+    (if (null? bytes)
+        (apply string-append (reverse parts))
+        (let* ((byte (car bytes))
+               (unreserved (or (and (>= byte 65)
+                                    (<= byte 90))
+                               (and (>= byte 97)
+                                    (<= byte 122))
+                               (and (>= byte 48)
+                                    (<= byte 57))
+                               (memv byte '(45 46 95 126)))))
+          (loop (cdr bytes)
+                (cons (if unreserved
+                          (string (integer->char byte))
+                          (let ((hex (string-upcase (number->string byte 16))))
+                            (string-append "%"
+                                           (if (= (string-length hex) 1)
+                                               (string-append "0" hex)
+                                               hex))))
+                      parts))))))
+
+(define (branch-protection full-name branch)
+  "Return the protection JSON of BRANCH, or #f when it is not protected.
+
+The branch endpoint says whether anything is protected before the protection
+endpoint is asked: a branch with no protection answers 404 there, and a plan
+should read that as every default rather than as a failure."
+  (let* ((encoded (url-encode-segment branch))
+         (base (format #f "/repos/~a/branches/~a" full-name encoded))
+         (info (gh-json "GET" base)))
+    (if (eq? (assoc-ref info "protected") #t)
+        (gh-json "GET" (string-append base "/protection"))
+        #f)))
+
+(define (protected-branches full-name)
+  "Return `(NAME . PROTECTION)' pairs for the protected branches of FULL-NAME.
+
+`fetch' writes these as the `branch' forms of a repository, so a snapshot says
+what the forge protects rather than what somebody remembers protecting."
+  (let* ((entries (append-map page-entries
+                              (json-array
+                               (parse-json
+                                (run-request
+                                 (api-pages-argv
+                                  (format #f
+                                          "/repos/~a/branches?per_page=100"
+                                          full-name))
+                                 "GET" "/branches"))))))
+    (filter-map (lambda (entry)
+                  (if (eq? (assoc-ref entry "protected") #t)
+                      (let* ((name (assoc-ref entry "name"))
+                             (encoded (url-encode-segment name)))
+                        (cons name
+                              (gh-json "GET"
+                                       (format #f
+                                               "/repos/~a/branches/~a/protection"
+                                               full-name encoded))))
+                      #f))
+                entries)))
+
 (define (patch-repository! full-name body)
   "Set the settings BODY carries on FULL-NAME."
   (gh-send! "PATCH"
@@ -191,3 +262,9 @@ cdr is a list would be read as an object entry with several values."
             (format #f "/repos/~a/topics" full-name)
             (list (cons "names"
                         (list->vector topics)))))
+
+(define (put-branch-protection! full-name branch body)
+  "Replace the protection of BRANCH on FULL-NAME with the request BODY."
+  (gh-send! "PUT"
+            (format #f "/repos/~a/branches/~a/protection" full-name
+                     (url-encode-segment branch)) body))
