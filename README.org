@@ -18,8 +18,9 @@
 
 /Gh-styr/ (/styr/: to steer, to govern) reads a Scheme file that says what each
 of your GitHub repositories should look like — its description, its topics,
-the merge buttons it offers, the features it leaves on — compares that with
-what the forge actually holds, and applies the difference.
+the merge buttons it offers, the features it leaves on, the analysis it runs
+and the rulesets it holds — compares that with what the forge actually holds,
+and applies the difference.
 
 #+begin_src scheme
 (use-modules (gh-styr config))
@@ -53,7 +54,7 @@ Gh-styr makes the answer a file you can diff:
 
 #+begin_src sh
 $ gh-styr plan
-gh-styr 0.2.0 · plan
+gh-styr 0.7.0 · plan
 ────────────────────────────────────────────────────
   jjba23/gh-styr  ● 2 changes
     has-wiki?  #t → #f
@@ -72,12 +73,15 @@ That buys three things a YAML file cannot:
 - *Defaults that are really one place.*  `defaults' is a form, `repository'
   is a form, and a repository overrides a default by naming the key again.
 - *A rule that repeats itself once.*  A hundred repositories with the same
-  four topics is a `map' over a list, not a hundred blocks to paste:
+  four topics is a `map' over a list, not a hundred blocks to paste.  The
+  forms are procedures, so the one inside the `lambda' is called rather than
+  quoted:
 
   #+begin_src scheme
   (apply repos!
+         (defaults #:owner "jjba23")
          (map (lambda (name)
-                `(repository ,name #:topics '("guile" "scheme")))
+                (repository name #:topics '("guile" "scheme")))
               '("gh-styr" "sift" "maak")))
   #+end_src
 - *A value that cannot be misspelled into silence.*  A key the program does
@@ -180,8 +184,8 @@ repositories is a file that changes one key.
 | `#:delete-branch-on-merge?`               | `delete_branch_on_merge`                            | `#t` or `#f`                                     |
 | `#:squash-merge-commit-title`             | `squash_merge_commit_title`                         | `pr-title`, `commit-or-pr-title`, `pr-title-and-description` |
 | `#:merge-commit-message`                  | `merge_commit_message`                              | `pr-title`, `pr-body`, `blank`                   |
-| `#:secret-scanning?`                      | `security_and_analysis.secret_scanning`             | `#t` or `#f`                                     |
-| `#:secret-scanning-push-protection?`      | `security_and_analysis.secret_scanning_push_protection` | `#t` or `#f`                                 |
+| `#:secret-scanning?`                      | `security_and_analysis.secret_scanning.status`      | `#t` or `#f`                                     |
+| `#:secret-scanning-push-protection?`      | `security_and_analysis.secret_scanning_push_protection.status` | `#t` or `#f`                           |
 
 A string key is cleared by writing `""` or `#f`, and the two are the same
 answer: GitHub reports the empty string back for a field cleared either way, so
@@ -219,8 +223,8 @@ instead.
 | `#:strict-checks?`                        | `required_status_checks.strict`                         | `#t` or `#f`; needs `#:required-checks`  |
 | `#:required-reviews`                      | `required_pull_request_reviews.required_approving_review_count` | count from 0 to 6               |
 | `#:dismiss-stale-reviews?`                | `required_pull_request_reviews.dismiss_stale_reviews`  | `#t` or `#f`; needs a positive review count |
-| `#:require-code-owner-reviews?`           | `required_pull_request_reviews.require_code_owner_reviews` | `#t` or `#f`                         |
-| `#:require-last-push-approval?`           | `required_pull_request_reviews.require_last_push_approval` | `#t` or `#f`                         |
+| `#:require-code-owner-reviews?`           | `required_pull_request_reviews.require_code_owner_reviews` | `#t` or `#f`; needs a positive review count |
+| `#:require-last-push-approval?`           | `required_pull_request_reviews.require_last_push_approval` | `#t` or `#f`; needs a positive review count |
 | `#:enforce-admins?`                       | `enforce_admins.enabled`                                | `#t` or `#f`                             |
 | `#:required-linear-history?`              | `required_linear_history.enabled`                       | `#t` or `#f`                             |
 | `#:allow-force-pushes?`                   | `allow_force_pushes.enabled`                            | `#t` or `#f`                             |
@@ -230,9 +234,10 @@ instead.
 | `#:lock-branch?`                          | `lock_branch.enabled`                                   | `#t` or `#f`                             |
 | `#:allow-fork-syncing?`                   | `allow_fork_syncing.enabled`                            | `#t` or `#f`                             |
 
-A branch name is checked before a request is built (no whitespace, control
-characters, `~^:?*[\` or a leading or trailing slash) and is percent-encoded
-when it names the endpoint, so `release/1.0` travels as `release%2F1.0`.
+A branch name is checked before a request is built — nothing empty, no
+whitespace or control characters, none of `~^:?*[\`, no `..`, no `.lock` on the
+end and no leading or trailing slash — and is percent-encoded when it names
+the endpoint, so `release/1.0` travels as `release%2F1.0`.
 
 ** Rulesets
 
@@ -282,8 +287,12 @@ is created rather than only replaced.
 A rule type this program does not know is an error when the file names it, and
 one the forge reports is a change to `apply` rather than something guessed at:
 a live ruleset carrying one is reported, not diffed rule by rule.  The rules
-that are not in the table below — `merge-queue`, `workflows`, the commit and
-branch name patterns — are the ones that fall in that class.
+that are not in the table below — `merge-queue`, `workflows`, the commit,
+branch and tag name patterns and the file restrictions, among others — are the
+ones that fall in that class.
+
+`defaults` may state `#:rulesets` for every repository; a repository that names
+`#:rulesets` states its own list instead.
 
 | `ruleset-rule` type | Parameters and their defaults |
 |---------------------+-------------------------------|
@@ -311,11 +320,11 @@ protection the forge does not hold.
 #+end_src
 
 `code-scanning-tool` defaults to `high-or-higher` and `errors`;
-`security-alerts-threshold` also takes `none`, `critical` and `medium-or-higher`,
-and `alerts-threshold` `none`, `errors-and-warnings` and `all`.  `bypass-actor`
-takes a type — `integration`, `organization-admin`, `repository-role`, `team`,
-`deploy-key` or `user` — an actor id where the type needs one, and a mode of
-`always`, `pull-request` or `exempt`.
+`security-alerts-threshold` also takes `none`, `critical`, `medium-or-higher`
+and `all`, and `alerts-threshold` `none`, `errors-and-warnings` and `all`.
+`bypass-actor` takes a type — `integration`, `organization-admin`,
+`repository-role`, `team`, `deploy-key` or `user` — an actor id where the type
+needs one, and a mode of `always`, `pull-request` or `exempt`.
 
 ** Code scanning and AI Scan
 
@@ -479,9 +488,9 @@ time.  Each one is then read the way `plan` reads it: the settings from its own
 `GET /repos/OWNER/NAME`, because the listing leaves the merge settings out, the
 topics from their own endpoint, the analysis switches from the two code
 scanning endpoints, every ruleset from the ruleset listing and its own endpoint,
-and the protection of every protected branch from
+and the classic protection of every branch that has one from
 `GET /repos/OWNER/NAME/branches?per_page=100` and the protection endpoint of
-each protected one.
+each of those.
 
 The file states every setting gh-styr manages, for every repository, its topics,
 its analysis switches, its protected branches and its rulesets last.  Nothing is
@@ -527,7 +536,7 @@ transport specs point it at `test/fixtures/fake-gh/gh`, which records the argv
 it was given and prints the answer a real run would have printed — so a spec
 can assert on the exact request a plan builds.
 
-Specs live in `test/veritas/unit/`, one per module, and are named
+Specs live in `test/veritas/unit/`, one per module they cover, and are named
 `(veritas unit MODULE-spec)`.
 
 * What it does not do

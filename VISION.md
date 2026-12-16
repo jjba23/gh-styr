@@ -27,14 +27,15 @@ What exists and is tested:
   is refused rather than resolved.
 - **A plan that is the whole reason to trust it.** `plan` prints the diff and
   changes nothing; `apply` sends only the keys that differ, in one `PATCH`, one
-  `PUT` for topics and one `PUT` per drifted branch protection; `check` exits
-  non-zero when anything drifted, which is what makes it a gate in a pipeline.
+  `PUT` for topics, one `PATCH` per analysis endpoint and one `POST` or `PUT`
+  per ruleset and per drifted branch protection; `check` exits non-zero when
+  anything drifted, which is what makes it a gate in a pipeline.
 - **Branch protection, stated as part of the repository.** A `branch` form
   declares the checks, reviews and switches of one branch. Because GitHub's
   endpoint replaces a branch's whole protection in one request, the form states
   all of it: an unwritten key is its default and the plan shows turning a live
-  switch off. `fetch` reads every protected branch back into the same form, and
-  a snapshot plans clean.
+  switch off. `fetch` reads every branch that has a classic protection back
+  into the same form, and a snapshot plans clean.
 - **Rulesets, stated whole.** A `ruleset` form declares a repository's ruleset:
   its target, enforcement, the ref patterns it covers, the rules it applies and
   the actors that may bypass it. A rule type this version cannot state is not
@@ -61,9 +62,10 @@ What exists and is tested:
   specs point it at a fake `gh` in `test/fixtures/`, so a spec asserts on the
   exact argv and body a run would send, without a network and without a token.
 - **A file made from what exists.** `fetch` reads every repository the token can
-  see and writes it as a configuration, every setting stated, so a file can
-  start from the account as it is rather than from what somebody remembers. The
-  written file plans clean: what it says is what the forge holds.
+  see and writes it as a configuration, every setting stated — its topics, its
+  analysis, its branches and its rulesets — so a file can start from the
+  account as it is rather than from what somebody remembers. The written file
+  plans clean: what it says is what the forge holds.
 
 What it does not do is stated as plainly. It does not create, delete, rename or
 transfer a repository. It does not touch labels, collaborators, files, releases

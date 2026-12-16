@@ -6,7 +6,27 @@ each release under what was added, changed or verified.
 
 This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioning]].
 
-*[Unreleased]
+* Releases
+
+** v0.7.0 (2026-12-16)
+
+*** Fixed
+
+- `#:merge-methods` refuses a method it names twice, which is what the README
+  said it did: `(squash squash)` is two answers to one question.
+- The README and `VISION.md` now say what the code does: the two secret
+  scanning rows name the `status` field the program reads and writes, the
+  three review switches that need a positive `#:required-reviews` count are all
+  marked, a branch name's `..` and `.lock` are named, the code scanning
+  thresholds list `all`, `fetch` reads the branches that have a classic
+  protection, `#:rulesets` may come from `defaults`, and the `map` example in
+  "Why Scheme" is a program that runs — its `repository` was quoted, and it
+  named no owner.
+- The source commentaries say what each module now owns: `#:owner` is no longer
+  the only key that is not a setting, `plan` is not only about settings and
+  topics, and a snapshot's other endpoints are named.
+- The changelog's page heading says `* Releases` rather than `*[Unreleased]`,
+  which was a heading nothing was ever listed under.
 
 ** v0.6.0 (2026-12-16)
 
