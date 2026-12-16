@@ -188,6 +188,52 @@ answer: GitHub reports the empty string back for a field cleared either way, so
 both read as `#f` and a file that clears a description does not drift against
 it.  `fetch` writes the cleared spelling, `#f`, for both.
 
+** Branch protection
+
+`#:branches` declares the protection of the branches a repository names, as a
+list of `branch` forms:
+
+#+begin_src scheme
+(repository "gh-styr"
+  #:branches
+  (list (branch "trunk"
+                #:required-checks '("maak-check" "maak-test")
+                #:strict-checks? #t
+                #:required-reviews 1
+                #:dismiss-stale-reviews? #t
+                #:enforce-admins? #t
+                #:required-linear-history? #t)))
+#+end_src
+
+A `branch` form states the whole protection of that branch.  GitHub's endpoint
+replaces a branch's whole protection in one request, so a key that is not
+written takes its GitHub default — `#f`, `0` or an empty list — and `plan`
+shows turning a live switch off as a change rather than hiding it.  A branch
+the file does not name is never touched.  `defaults` may state `#:branches` for
+every repository; a repository that names `#:branches` states its own list
+instead.
+
+| Key                                       | GitHub field                                            | Value                                    |
+|-------------------------------------------+---------------------------------------------------------+------------------------------------------|
+| `#:required-checks`                       | `required_status_checks.contexts`                       | list of strings; compared as a set       |
+| `#:strict-checks?`                        | `required_status_checks.strict`                         | `#t` or `#f`; needs `#:required-checks`  |
+| `#:required-reviews`                      | `required_pull_request_reviews.required_approving_review_count` | count from 0 to 6               |
+| `#:dismiss-stale-reviews?`                | `required_pull_request_reviews.dismiss_stale_reviews`  | `#t` or `#f`; needs a positive review count |
+| `#:require-code-owner-reviews?`           | `required_pull_request_reviews.require_code_owner_reviews` | `#t` or `#f`                         |
+| `#:require-last-push-approval?`           | `required_pull_request_reviews.require_last_push_approval` | `#t` or `#f`                         |
+| `#:enforce-admins?`                       | `enforce_admins.enabled`                                | `#t` or `#f`                             |
+| `#:required-linear-history?`              | `required_linear_history.enabled`                       | `#t` or `#f`                             |
+| `#:allow-force-pushes?`                   | `allow_force_pushes.enabled`                            | `#t` or `#f`                             |
+| `#:allow-deletions?`                      | `allow_deletions.enabled`                               | `#t` or `#f`                             |
+| `#:block-creations?`                      | `block_creations.enabled`                               | `#t` or `#f`                             |
+| `#:required-conversation-resolution?`     | `required_conversation_resolution.enabled`              | `#t` or `#f`                             |
+| `#:lock-branch?`                          | `lock_branch.enabled`                                   | `#t` or `#f`                             |
+| `#:allow-fork-syncing?`                   | `allow_fork_syncing.enabled`                            | `#t` or `#f`                             |
+
+A branch name is checked before a request is built (no whitespace, control
+characters, `~^:?*[\` or a leading or trailing slash) and is percent-encoded
+when it names the endpoint, so `release/1.0` travels as `release%2F1.0`.
+
 ** Topics
 
 `#:topics` is a list of strings — lowercase letters, digits and hyphens.  The
@@ -218,10 +264,14 @@ the answer.
 1. `GET /repos/OWNER/NAME` — the settings GitHub reports.
 2. `GET /repos/OWNER/NAME/topics` — the topics, which that first answer does
    not carry.
-3. Compare every declared key.  A key that is not declared is not compared.
-4. `PATCH /repos/OWNER/NAME` with only the settings that differ, and
-   `PUT /repos/OWNER/NAME/topics` when the topics differ.  A repository with no
-   difference gets no request.
+3. For every declared branch, `GET /repos/OWNER/NAME/branches/BRANCH` and,
+   when the branch is protected, `GET .../protection`.
+4. Compare every declared key.  A key that is not declared is not compared; a
+   branch form compares every protection key against its GitHub default.
+5. `PATCH /repos/OWNER/NAME` with only the settings that differ,
+   `PUT /repos/OWNER/NAME/topics` when the topics differ, and one
+   `PUT /repos/OWNER/NAME/branches/BRANCH/protection` for every drifting
+   branch.  A repository with no difference gets no request.
 
 The requests go through `gh api`, so authentication, `GH_HOST`, enterprise
 hosts, proxies and `GITHUB_TOKEN` are the ones `gh` already honours.  A JSON
@@ -301,13 +351,15 @@ gh-styr fetch --force                # write over what is there
 `GET /user/repos` lists every repository the token can see — public and
 private, owned, in an organisation, borrowed as a collaborator — a page at a
 time.  Each one is then read the way `plan` reads it: the settings from its own
-`GET /repos/OWNER/NAME`, because the listing leaves the merge settings out, and
-the topics from their own endpoint.
+`GET /repos/OWNER/NAME`, because the listing leaves the merge settings out, the
+topics from their own endpoint, and the protection of every protected branch
+from `GET /repos/OWNER/NAME/branches?per_page=100` and the protection endpoint
+of each protected one.
 
-The file states every setting gh-styr manages, for every repository, and its
-topics last.  Nothing is left to a default a reader would have to go and look
-up, so `plan` over the file you just wrote reports no drift and `apply` sends
-nothing: the file says what the forge holds.
+The file states every setting gh-styr manages, for every repository, its topics
+and its protected branches last.  Nothing is left to a default a reader would
+have to go and look up, so `plan` over the file you just wrote reports no drift
+and `apply` sends nothing: the file says what the forge holds.
 
 An existing file is refused unless `--force` is given.  The first snapshot is a
 file a person then edits — dropping a repository, turning sixty identical
@@ -323,7 +375,7 @@ left as it is on the forge.
 - `gh`, authenticated (`gh auth login`), with a token that can administer every
   repository the file names.  The `repo` scope is enough for repository
   settings, and it is what lets `fetch` see the private ones; the security
-  analysis toggles need admin rights on that repository.
+  analysis toggles and branch protection need admin rights on that repository.
 - `guile-g-golf`, GTK 4 and `gobject-introspection` for `gh-styr gui`; the
   other subcommands run without them.  The manifest and `guix.scm` carry them.
 
@@ -349,11 +401,11 @@ Specs live in `test/veritas/unit/`, one per module, and are named
 
 * What it does not do
 
-Creating repositories, deleting them, branch protection, labels, collaborators,
-files, releases and actions permissions are all out of scope for now, and
-`VISION.md` says which of them are in scope and what the question is that has
-to be answered first.  Nothing is managed that this README does not list: a
-setting gh-styr has no key for is a setting it will never move.
+Creating repositories, deleting them, rulesets, labels, collaborators, files,
+releases and actions permissions are all out of scope for now, and `VISION.md`
+says which of them are in scope and what the question is that has to be
+answered first.  Nothing is managed that this README does not list: a setting
+gh-styr has no key for is a setting it will never move.
 
 The window is a view of the file, not an editor: it plans, applies and fetches,
 and a setting is still changed by editing the file.

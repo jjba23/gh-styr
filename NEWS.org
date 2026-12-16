@@ -8,6 +8,38 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.4.0 (2026-12-16)
+
+*** Added
+
+- Branch protection in the configuration language: `#:branches` takes a list of
+  `branch` forms, each stating the protection of one branch (checks, strict
+  checks, reviews and their options, admins, linear history, force pushes,
+  deletions, creations, conversation resolution, lock and fork syncing).
+  `(gh-styr branches)` owns the vocabulary, the `PUT` body and the decoder of
+  the live answer, and `(gh-styr config)` re-exports `branch`.
+- `plan` compares every branch protection key against the forge, `apply` sends
+  one `PUT /repos/OWNER/NAME/branches/BRANCH/protection` per drifting branch,
+  and `commands` exports `apply-repository!` so the window and the terminal
+  share the whole repository apply.
+- `fetch` lists the branches of each repository and writes every protected one
+  as a `branch` form with every setting stated; a snapshot with protected
+  branches plans clean.
+- Branch names are validated and percent-encoded when they name an endpoint, so
+  a branch such as `release/1.0` travels as `release%2F1.0`.
+- The GTK window shows branch changes beside repository settings, wraps long
+  change keys, and applies them through `apply-repository!`.
+
+*** Changed
+
+- A `branch` form states the whole protection of that branch, because GitHub's
+  endpoint replaces the whole protection in one request; an unwritten key takes
+  its GitHub default and `plan` shows turning a live switch off as a change.
+- `(gh-styr plan)` skips keys with no setting in the `PATCH` body, so branch
+  protection changes are not assembled into a repository patch.
+- Specs cover branch validation, body encoding, live decoding, comparison,
+  the transport, applying and snapshot round trips.
+
 ** v0.3.0 (2026-12-15)
 
 *** Added

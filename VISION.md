@@ -7,10 +7,10 @@ and which refusals are worth keeping.
 
 ## Where gh-styr is today
 
-Eleven modules under `src/gh-styr/`, about two thousand lines of Guile 3, MIT
+Twelve modules under `src/gh-styr/`, about three thousand lines of Guile 3, MIT
 licensed, with no build step. It configures repositories that already exist: a
-`PATCH` of the settings a file names, and a `PUT` of its topics, through the
-`gh` the operator has already signed in.
+`PATCH` of the settings a file names, a `PUT` of its topics and one `PUT` per
+protected branch, through the `gh` the operator has already signed in.
 
 What exists and is tested:
 
@@ -24,9 +24,15 @@ What exists and is tested:
   `#:merge-methods` expands into the three booleans it means, and writing both
   is refused rather than resolved.
 - **A plan that is the whole reason to trust it.** `plan` prints the diff and
-  changes nothing; `apply` sends only the keys that differ, in one `PATCH` and
-  one `PUT` per drifting repository; `check` exits non-zero when anything
-  drifted, which is what makes it a gate in a pipeline.
+  changes nothing; `apply` sends only the keys that differ, in one `PATCH`, one
+  `PUT` for topics and one `PUT` per drifted branch protection; `check` exits
+  non-zero when anything drifted, which is what makes it a gate in a pipeline.
+- **Branch protection, stated as part of the repository.** A `branch` form
+  declares the checks, reviews and switches of one branch. Because GitHub's
+  endpoint replaces a branch's whole protection in one request, the form states
+  all of it: an unwritten key is its default and the plan shows turning a live
+  switch off. `fetch` reads every protected branch back into the same form, and
+  a snapshot plans clean.
 - **A terminal that reads well.** The plan, the apply and the summaries carry
   a banner, aligned keys and colour where the port can read it, and fall back
   to plain ASCII text on a pipe. `--repo` narrows a run to the repositories a
@@ -74,11 +80,9 @@ the file, not an editor: it does not change a setting behind the file's back.
 
 ## Features that are in scope and not built yet
 
-- **Branch protection and rulesets.** The piece most repositories need next,
-  and the piece with the most shape: required checks, required reviews,
-  dismissals, linear history, force-push rules, and per-branch patterns. It is
-  a second endpoint tree, and it is where `plan` gets hard, because a ruleset
-  GitHub holds is a set of objects rather than a flat record of settings.
+- **Rulesets.** Branch protection covers one branch's classic protection now;
+  rulesets are the newer shape, with per-branch patterns and a set of rules
+  rather than a flat record, and they remain out of scope.
 - **Labels.** Declared as a list of name, colour and description, applied by
   creating, updating and deleting. Deletion is the hard part: a repository
   accumulates labels nobody declared, and removing them is a decision a file
@@ -125,9 +129,11 @@ in a sitting, is checked as it is written, and answers with a diff.
 
 ## Closing
 
-The in-scope items are ordered by what a repository needs next: branch
-protection, then labels. The design question in the vision — whether a file is
-a patch or a whole truth — decides the shape of both, and deserves an answer
-before a patch.
+The in-scope items are ordered by what a repository needs next: labels, then
+rulesets. The design question in the vision — whether a file is a patch or a
+whole truth — decides the shape of both, and deserves an answer before a
+patch. Branch protection answered it for one object: a `branch` form states
+the whole protection of that branch, because the endpoint replaces it whole,
+while repository settings stay a patch.
 
 *This document describes intent, not commitments.*
