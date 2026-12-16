@@ -6,7 +6,12 @@
 (define-module (veritas unit plan-spec)
   #:use-module (gh-styr branches)
   #:use-module (gh-styr plan)
+  #:use-module (gh-styr rulesets)
+  #:use-module (gh-styr scanning)
   #:use-module (gh-styr settings)
+  #:use-module (ice-9 optargs)
+  #:use-module (ice-9 textual-ports)
+  #:use-module (json)
   #:use-module (srfi srfi-1)
   #:use-module (veritas all))
 
@@ -21,12 +26,68 @@
     ("required_linear_history"
      ("enabled" . #t))))
 
+;; The answers the two analysis endpoints give for a repository with nothing
+;; switched on, and with each switched on.
+(define CODEQL-ON
+  '(("state" . "configured")))
+(define CODEQL-OFF
+  '(("state" . "not-configured")))
+(define AI-SWITCHES-OFF
+  '(("pr_scan" . "disabled") ("repository_scan" . "disabled")))
+(define AI-SWITCHES-ON
+  '(("pr_scan" . "enabled") ("repository_scan" . "enabled")))
+
+;; The answer `GET /repos/OWNER/NAME/rulesets/ID' gives for the branch ruleset
+;; this account uses, read the way the transport reads it.
+(define RULESET-LIVE
+  (call-with-input-file "test/fixtures/fake-gh/ruleset.json"
+    (lambda (port)
+      (json-string->scm (get-string-all port)))))
+
 ;;; HELPERS
 
 (define (change-of changes key)
   "Return the change in CHANGES about KEY, or #f."
   (find (lambda (change)
           (eq? (change-key change) key)) changes))
+
+(define (with-ruleset-field live field value)
+  "Return LIVE with FIELD set to VALUE, replacing any pair already there."
+  (cons (cons field value)
+        (filter (lambda (pair)
+                  (not (equal? (car pair) field))) live)))
+
+(define* (declared-branch-ruleset #:key (enforcement 'active)
+                                  (reviews 1) without)
+  "Return the ruleset every live ruleset in this spec is compared against.
+
+ENFORCEMENT and REVIEWS are the two values a test varies; WITHOUT names a rule
+to leave out of the declaration."
+  (ruleset "branch-ruleset"
+           #:enforcement enforcement
+           #:rules (filter (lambda (rule)
+                             (not (eq? (ruleset-rule-type rule) without)))
+                           (list (ruleset-rule 'deletion)
+                                 (ruleset-rule 'non-fast-forward)
+                                 (ruleset-rule 'required-linear-history)
+                                 (ruleset-rule 'required-signatures)
+                                 (ruleset-rule 'pull-request
+                                               #:required-approving-review-count
+                                               reviews
+                                               #:require-code-owner-review? #t
+                                               #:required-review-thread-resolution?
+                                               #t
+                                               #:require-extra-approval-for-unattributed-changes?
+                                               #t
+                                               #:allowed-merge-methods '(squash
+                                                                         rebase))
+                                 (ruleset-rule 'copilot-code-review)
+                                 (ruleset-rule 'code-scanning
+                                               #:tools (list (code-scanning-tool
+                                                              "CodeQL")))
+                                 (ruleset-rule 'code-quality
+                                               #:severity 'errors)))
+           #:bypass-actors (list (bypass-actor 'repository-role 5))))
 
 ;;; SUITES
 
@@ -229,6 +290,124 @@
                  (assert-true (branch-change? (branch "trunk") change))
                  (assert-false (branch-change? (branch "trunk-2") change))))))
 
+(define scanning-suite
+  (suite "The differences an analysis declaration needs"
+         (test "a switch the forge already matches has no change"
+               (assert-equal #:expect '()
+                             #:got (scanning-changes '((codeql? . #t)
+                                                       (ai-scan? . #f))
+                                                     CODEQL-ON AI-SWITCHES-OFF)))
+         (test "a switch that differs is one named change"
+               (let ((changes (scanning-changes '((codeql? . #t)) CODEQL-OFF
+                                                AI-SWITCHES-OFF)))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-eq #:expect 'codeql?
+                            #:got (change-key (car changes)))
+                 (assert-eq #:expect #f
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect #t
+                            #:got (change-to (car changes)))))
+         (test "a switch the file does not write is not compared"
+               (assert-equal #:expect '()
+                             #:got (scanning-changes '((codeql? . #f))
+                                                     CODEQL-OFF AI-SWITCHES-ON)))))
+
+(define ruleset-suite
+  (suite "The differences a ruleset declaration needs"
+         (test "a ruleset the forge already holds has no changes"
+               (assert-equal #:expect '()
+                             #:got (ruleset-changes (declared-branch-ruleset)
+                                                    (list RULESET-LIVE))))
+         (test "a ruleset the forge does not hold is one change"
+               (let ((changes (ruleset-changes (declared-branch-ruleset)
+                                               '())))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                         "ruleset branch-ruleset: present")
+                               #:got (change-key (car changes)))
+                 (assert-eq #:expect #f
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect #t
+                            #:got (change-to (car changes)))))
+         (test "an enforcement level that differs is one named change"
+               (let ((changes (ruleset-changes (declared-branch-ruleset
+                                                                        #:enforcement 'disabled)
+                                               (list RULESET-LIVE))))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                         "ruleset branch-ruleset: enforcement")
+                               #:got (change-key (car changes)))
+                 (assert-eq #:expect 'active
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect 'disabled
+                            #:got (change-to (car changes)))))
+         (test "a parameter of a rule that differs is one named change"
+               (let ((changes (ruleset-changes (declared-branch-ruleset
+                                                                        #:reviews
+                                                                        2)
+                                               (list RULESET-LIVE))))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                         "ruleset branch-ruleset: rule pull-request required-approving-review-count")
+                               #:got (change-key (car changes)))
+                 (assert-eq #:expect 1
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect 2
+                            #:got (change-to (car changes)))))
+         (test "a rule the forge holds and the file does not is named"
+               (let ((changes (ruleset-changes (declared-branch-ruleset
+                                                                        #:without 'required-signatures)
+                                               (list RULESET-LIVE))))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                         "ruleset branch-ruleset: rule required-signatures")
+                               #:got (change-key (car changes)))
+                 (assert-eq #:expect #t
+                            #:got (change-from (car changes)))
+                 (assert-eq #:expect #f
+                            #:got (change-to (car changes)))))
+         (test "a rule the file asks for and the forge does not hold is named"
+          (let* ((live (with-ruleset-field RULESET-LIVE "rules"
+                                           (vector (vector-ref (assoc-ref
+                                                                RULESET-LIVE
+                                                                "rules") 0))))
+                 (changes (ruleset-changes (declared-branch-ruleset)
+                                           (list live)))
+                 (change (find (lambda (change)
+                                 (equal? (change-key change)
+                                         (string->symbol
+                                          "ruleset branch-ruleset: rule required-signatures")))
+                               changes)))
+            (assert-true (change? change)
+                         #:name "the rule that is gone is a change")
+            (assert-eq #:expect #f
+                       #:got (change-from change))
+            (assert-eq #:expect #t
+                       #:got (change-to change))))
+         (test "a live ruleset this version cannot state is reported"
+               (let ((live (with-ruleset-field RULESET-LIVE "rules"
+                                               (vector (list (cons "type"
+                                                              "commit_message_pattern"))))))
+                 (assert-equal #:expect 1
+                               #:got (length (ruleset-changes (declared-branch-ruleset)
+                                                              (list live))))))
+         (test "a ruleset change names the ruleset it belongs to"
+               (let ((change (car (ruleset-changes (declared-branch-ruleset)
+                                                   '()))))
+                 (assert-true (ruleset-change? (declared-branch-ruleset)
+                                               change))
+                 (assert-false (ruleset-change? (ruleset "other") change))))))
+
 (define (spec)
-  (veritas-run comparison-suite topics-suite body-suite text-suite
-               branch-suite))
+  (veritas-run comparison-suite
+               topics-suite
+               body-suite
+               text-suite
+               branch-suite
+               scanning-suite
+               ruleset-suite))

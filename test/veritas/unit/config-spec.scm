@@ -6,6 +6,7 @@
 (define-module (veritas unit config-spec)
   #:use-module (gh-styr branches)
   #:use-module (gh-styr config)
+  #:use-module (gh-styr rulesets)
   #:use-module (veritas all))
 
 ;;; CONSTANTS
@@ -212,6 +213,92 @@
                  (assert-false (assoc 'branches settings)
                                #:name "the branches live beside the settings")))))
 
+(define rulesets-suite
+  (suite "Rulesets in a declaration"
+         (test "a repository carries the rulesets it declares"
+               (let* ((repos (repos! (repository "jjba23/one"
+                                                 #:rulesets (list (ruleset
+                                                                   "branch-ruleset"
+                                                                   #:rules (list
+                                                                            (ruleset-rule 'deletion)))))))
+                      (sets (repository-rulesets (car repos))))
+                 (assert-equal #:expect 1
+                               #:got (length sets))
+                 (assert-equal #:expect "branch-ruleset"
+                               #:got (ruleset-name (car sets)))))
+         (test "defaults may state the rulesets a repository shares"
+               (let* ((repos (repos! (defaults #:owner "jjba23"
+                                               #:rulesets (list (ruleset
+                                                                 "branch-ruleset")))
+                                     (repository "one")
+                                     (repository "two"
+                                                 #:rulesets (list (ruleset
+                                                                   "release-branches")))))
+                      (one (repository-rulesets (car repos)))
+                      (two (repository-rulesets (cadr repos))))
+                 (assert-equal #:expect "branch-ruleset"
+                               #:got (ruleset-name (car one)))
+                 (assert-equal #:expect "release-branches"
+                               #:got (ruleset-name (car two)))))
+         (test "two rulesets with one name in one repository are refused"
+               (assert-error (lambda ()
+                               (repos! (repository "one"
+                                                   #:rulesets (list (ruleset
+                                                                     "branch-ruleset")
+                                                                    (ruleset
+                                                                     "branch-ruleset")))))))
+         (test "rulesets must be ruleset forms"
+               (assert-error (lambda ()
+                               (repos! (repository "one"
+                                                   #:rulesets '("branch-ruleset"))))))
+         (test "a ruleset is not a repository setting"
+               (let* ((repos (repos! (repository "jjba23/one"
+                                                 #:rulesets (list (ruleset
+                                                                   "branch-ruleset")))))
+                      (settings (repository-settings (car repos))))
+                 (assert-false (assoc 'rulesets settings)
+                               #:name "the rulesets live beside the settings")))))
+
+(define scanning-suite
+  (suite "The analysis a declaration asks for"
+         (test "the switches a repository declares are kept"
+               (let* ((repos (repos! (repository "jjba23/one"
+                                                 #:codeql? #t
+                                                 #:ai-scan? #f)))
+                      (scanning (repository-scanning (car repos))))
+                 (assert-eq #:expect #t
+                            #:got (assoc-ref scanning
+                                             'codeql?))
+                 (assert-eq #:expect #f
+                            #:got (assoc-ref scanning
+                                             'ai-scan?))
+                 (assert-false (assoc 'ai-repository-scan? scanning)
+                  #:name "a switch the file does not write is not managed")))
+         (test "defaults may state a switch, and a repository override it"
+               (let* ((repos (repos! (defaults #:owner "jjba23"
+                                               #:codeql? #t)
+                                     (repository "one"
+                                                 #:codeql? #f)
+                                     (repository "two")))
+                      (one (repository-scanning (car repos)))
+                      (two (repository-scanning (cadr repos))))
+                 (assert-eq #:expect #f
+                            #:got (assoc-ref one
+                                             'codeql?))
+                 (assert-eq #:expect #t
+                            #:got (assoc-ref two
+                                             'codeql?))))
+         (test "a switch takes a boolean"
+               (assert-error (lambda ()
+                               (repos! (repository "jjba23/one"
+                                                   #:codeql? "yes")))))
+         (test "a switch is not a repository setting"
+               (let* ((repos (repos! (repository "jjba23/one"
+                                                 #:codeql? #t)))
+                      (settings (repository-settings (car repos))))
+                 (assert-false (assoc 'codeql? settings)
+                               #:name "the analysis lives beside the settings")))))
+
 (define (spec)
   (veritas-run defaults-suite name-suite shape-suite loading-suite
-               filter-suite branches-suite))
+               filter-suite branches-suite rulesets-suite scanning-suite))

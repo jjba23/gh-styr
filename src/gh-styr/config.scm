@@ -29,8 +29,10 @@
   #:use-module (srfi srfi-9)
   #:use-module (srfi srfi-13)
   #:use-module (gh-styr branches)
+  #:use-module (gh-styr rulesets)
+  #:use-module (gh-styr scanning)
   #:use-module (gh-styr settings)
-  #:re-export (branch)
+  #:re-export (branch ruleset ruleset-rule bypass-actor code-scanning-tool)
   #:export (repos! defaults
                    repository
                    current-repos
@@ -39,16 +41,26 @@
                    repository?
                    repository-name
                    repository-settings
-                   repository-branches))
+                   repository-branches
+                   repository-rulesets
+                   repository-scanning))
 
 ;; A repository as the program uses it: the full name every request is built
-;; from, the settings that were declared for it, and the branch protections it
-;; declares.
+;; from, the settings that were declared for it, the branch protections it
+;; declares, the rulesets it holds, and the analysis switches it has on.
 (define-record-type <repository>
-  (make-repository name settings branches) repository?
+  (make-repository name settings branches rulesets scanning)
+  repository?
   (name repository-name)
   (settings repository-settings)
-  (branches repository-branches))
+  (branches repository-branches)
+  (rulesets repository-rulesets)
+  (scanning repository-scanning))
+
+;; The keys a file writes that are not repository settings: each travels on an
+;; endpoint of its own and is checked by the module that owns it.
+(define other-keys
+  '(owner branches rulesets codeql? ai-scan? ai-repository-scan?))
 
 ;; A form as it was written: `defaults' with no name, or `repository' with
 ;; the name its author gave it.
@@ -120,21 +132,44 @@ default\" is not a default."
     (else (fail "~s names no owner; write #:owner \"login\" once, in defaults"
                 name))))
 
+(define (declared-branches options)
+  "Return the branch declarations OPTIONS carry, or `()'."
+  (let ((pair (assoc 'branches options)))
+    (check-branches (if pair
+                        (cdr pair)
+                        '()))))
+
+(define (declared-rulesets options)
+  "Return the ruleset declarations OPTIONS carry, or `()'."
+  (let ((pair (assoc 'rulesets options)))
+    (check-rulesets (if pair
+                        (cdr pair)
+                        '()))))
+
+(define (declared-scanning options)
+  "Return the analysis switches OPTIONS carry, checked, and only those.
+
+A switch the file does not name is a switch gh-styr never mentions, so it is
+left out rather than defaulted."
+  (filter-map (lambda (pair)
+                (and (scanning-key? (car pair))
+                     (cons (car pair)
+                           (check-scanning (car pair)
+                                           (cdr pair))))) options))
+
 (define (declaration->repository declaration shared)
   "Return the repository DECLARATION declares, over the SHARED defaults."
   (let* ((options (merge-settings shared
                                   (declaration-options declaration)))
-         (branches (check-branches (let ((pair (assoc 'branches options)))
-                                     (if pair
-                                         (cdr pair)
-                                         '()))))
          (settings (expand-settings (filter (lambda (pair)
-                                              (not (memq (car pair)
-                                                         '(owner branches))))
+                                              (not (memq (car pair) other-keys)))
                                             options))))
     (make-repository (full-name (declaration-name declaration)
                                 (assoc-ref options
-                                           'owner)) settings branches)))
+                                           'owner)) settings
+                     (declared-branches options)
+                     (declared-rulesets options)
+                     (declared-scanning options))))
 
 (define (repos! . declarations)
   "Keep the repositories DECLARATIONS declare, and return them.

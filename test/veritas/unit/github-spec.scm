@@ -165,10 +165,55 @@ what they contain rather than by their order."
                 #:got
                 "--method PUT /repos/jjba23/gh-styr/branches/release%2F1.0/protection"))))
 
+(define rulesets-suite
+  (suite "Ruleset and analysis requests"
+         (test "every ruleset of a repository is read in full"
+               (let ((sets (repository-ruleset-list "jjba23/gh-styr")))
+                 (assert-equal #:expect 1
+                               #:got (length sets))
+                 (assert-equal #:expect "branch-ruleset"
+                               #:got (assoc-ref (car sets) "name")))
+               (assert-contains #:expect (recorded "calls")
+                                #:got
+                                "/repos/jjba23/gh-styr/rulesets/26277229"))
+         (test "a ruleset is replaced by the endpoint that names its id"
+               (put-ruleset! "jjba23/gh-styr" 26277229
+                             '(("name" . "branch-ruleset")))
+               (assert-contains #:expect (recorded "calls")
+                #:got
+                "--method PUT /repos/jjba23/gh-styr/rulesets/26277229 --input"))
+         (test "a ruleset the forge does not hold yet is created"
+               (post-ruleset! "jjba23/gh-styr"
+                              '(("name" . "branch-ruleset")))
+               (assert-contains #:expect (recorded "calls")
+                #:got "--method POST /repos/jjba23/gh-styr/rulesets --input"))
+         (test "the codeql default setup is read, and its state written"
+               (assert-equal #:expect "not-configured"
+                             #:got (assoc-ref (code-scanning-setup
+                                               "jjba23/gh-styr") "state"))
+               (put-code-scanning-setup! "jjba23/gh-styr"
+                                         '(("state" . "configured")))
+               (assert-contains #:expect (recorded "calls")
+                #:got
+                "--method PATCH /repos/jjba23/gh-styr/code-scanning/default-setup --input"))
+         (test "the AI Scan switches are read, and written"
+               (assert-equal #:expect "disabled"
+                             #:got (assoc-ref (ai-scan "jjba23/gh-styr")
+                                              "pr_scan"))
+               (put-ai-scan! "jjba23/gh-styr"
+                             '(("pr_scan" . "enabled")))
+               (assert-contains #:expect (recorded "calls")
+                #:got
+                "--method PATCH /repos/jjba23/gh-styr/code-scanning/ai-scan --input"))))
+
 (define (spec)
   (unless (file-exists? SCRATCH)
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run argv-suite reading-suite listing-suite writing-suite
-               branches-suite))
+  (veritas-run argv-suite
+               reading-suite
+               listing-suite
+               writing-suite
+               branches-suite
+               rulesets-suite))

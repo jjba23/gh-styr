@@ -9,6 +9,8 @@
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
+  #:use-module (gh-styr rulesets)
+  #:use-module (gh-styr scanning)
   #:use-module (gh-styr settings)
   #:use-module (gh-styr snapshot)
   #:use-module (ice-9 format)
@@ -44,6 +46,19 @@
   (call-with-input-file "test/fixtures/fake-gh/branch-protection.json"
     (lambda (port)
       (json-string->scm (get-string-all port)))))
+
+;; The answer `GET .../rulesets/ID' gives in the fixture, and the analysis
+;; answers the two endpoints give.
+(define RULESET
+  (call-with-input-file "test/fixtures/fake-gh/ruleset.json"
+    (lambda (port)
+      (json-string->scm (get-string-all port)))))
+
+(define CODEQL-ON
+  '(("state" . "configured")))
+
+(define AI-OFF
+  '(("pr_scan" . "disabled") ("repository_scan" . "disabled")))
 
 ;;; HELPERS
 
@@ -319,10 +334,85 @@ taken it."
                  (assert-contains #:expect (read-file out)
                                   #:got "(repos!")))))
 
+(define analysis-suite
+  (suite "The analysis and the rulesets a snapshot writes"
+         (test
+          "the switches and the ruleset are written as a file declares them"
+          (let* ((set (capture-ruleset RULESET))
+                 (text (declaration-text (declaration "jjba23/gh-styr"
+                                                      LIVE
+                                                      TOPICS
+                                                      #f
+                                                      (list set)
+                                                      '((codeql? . #t)
+                                                        (ai-scan? . #f))))))
+            (assert-contains #:expect text
+                             #:got "#:codeql? #t")
+            (assert-contains #:expect text
+                             #:got "#:ai-scan? #f")
+            (assert-contains #:expect text
+                             #:got "#:rulesets (list")
+            (assert-contains #:expect text
+                             #:got "(ruleset \"branch-ruleset\"")
+            (assert-contains #:expect text
+                             #:got "(ruleset-rule 'pull-request")
+            (assert-contains #:expect text
+                             #:got "(bypass-actor 'repository-role 5")))
+         (test "the ruleset and the switches read back with nothing to change"
+          (let* ((path (scratch-file "analysis-round-trip.scm"))
+                 (set (capture-ruleset RULESET)))
+            (call-with-output-file path
+              (lambda (port)
+                (display (snapshot-text (list (declaration "jjba23/gh-styr"
+                                                           LIVE
+                                                           TOPICS
+                                                           #f
+                                                           (list set)
+                                                           '((codeql? . #t)
+                                                             (ai-scan? . #f)))))
+                         port)))
+            (let ((repository (car (load-config path))))
+              (assert-equal #:expect 1
+                            #:got (length (repository-rulesets repository)))
+              (assert-equal #:expect '()
+                            #:got (ruleset-changes (car (repository-rulesets
+                                                         repository))
+                                                   (list RULESET)))
+              (assert-eq #:expect #t
+                         #:got (assoc-ref (repository-scanning repository)
+                                          'codeql?))
+              (assert-equal #:expect '()
+                            #:got (scanning-changes (repository-scanning
+                                                     repository) CODEQL-ON
+                                                    AI-OFF)))))))
+
+(define fetched-analysis-suite
+  (suite "Fetching the analysis and the rulesets"
+         (test "the snapshot states what the forge holds"
+               (let ((out (scratch-file "analysis.scm")))
+                 (assert-equal #:expect 0
+                               #:got (snapshot-config out #f))
+                 (assert-contains #:expect (read-file out)
+                                  #:got "#:codeql? #f")
+                 (assert-contains #:expect (read-file out)
+                                  #:got "#:rulesets (list")
+                 (let ((repository (car (load-config out))))
+                   (assert-equal #:expect 1
+                                 #:got (length (repository-rulesets repository)))
+                   (assert-equal #:expect '()
+                                 #:got (ruleset-changes (car (repository-rulesets
+                                                              repository))
+                                                        (list RULESET))))))))
+
 (define (spec)
   (unless (file-exists? SCRATCH)
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run capture-suite text-suite round-trip-suite symmetry-suite
-               fetch-suite))
+  (veritas-run capture-suite
+               text-suite
+               round-trip-suite
+               symmetry-suite
+               fetch-suite
+               analysis-suite
+               fetched-analysis-suite))

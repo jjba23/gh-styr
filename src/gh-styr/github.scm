@@ -43,9 +43,16 @@
                        repository-topics
                        protected-branches
                        branch-protection
+                       repository-ruleset-list
+                       code-scanning-setup
+                       ai-scan
                        patch-repository!
                        put-topics!
                        put-branch-protection!
+                       put-ruleset!
+                       post-ruleset!
+                       put-code-scanning-setup!
+                       put-ai-scan!
                        url-encode-segment))
 
 ;; The program a request is made with.  It is the GitHub CLI the operator has
@@ -247,6 +254,54 @@ what the forge protects rather than what somebody remembers protecting."
                                                full-name encoded))))
                       #f))
                 entries)))
+
+;;; RULESETS AND ANALYSIS
+
+(define (repository-ruleset-list full-name)
+  "Return every ruleset of FULL-NAME, each read in full.
+
+The listing names a ruleset and says it is active; only the ruleset's own
+endpoint carries the rules and the conditions a plan compares."
+  (map (lambda (summary)
+         (gh-json "GET"
+                  (format #f "/repos/~a/rulesets/~a" full-name
+                          (assoc-ref summary "id"))))
+       (json-array (gh-json "GET"
+                            (format #f "/repos/~a/rulesets" full-name)))))
+
+(define (code-scanning-setup full-name)
+  "Return what the code scanning default setup of FULL-NAME is.
+
+An answer of `not-configured' is returned as the state it says, not raised:
+the endpoint refuses only when the repository cannot have code scanning at
+all."
+  (gh-json "GET"
+           (format #f "/repos/~a/code-scanning/default-setup" full-name)))
+
+(define (ai-scan full-name)
+  "Return the AI Scan switches of FULL-NAME."
+  (gh-json "GET"
+           (format #f "/repos/~a/code-scanning/ai-scan" full-name)))
+
+(define (put-code-scanning-setup! full-name body)
+  "Set the code scanning default setup of FULL-NAME to BODY."
+  (gh-send! "PATCH"
+            (format #f "/repos/~a/code-scanning/default-setup" full-name) body))
+
+(define (put-ai-scan! full-name body)
+  "Set the AI Scan switches of FULL-NAME to BODY."
+  (gh-send! "PATCH"
+            (format #f "/repos/~a/code-scanning/ai-scan" full-name) body))
+
+(define (put-ruleset! full-name id body)
+  "Replace the ruleset ID of FULL-NAME with the request BODY."
+  (gh-send! "PUT"
+            (format #f "/repos/~a/rulesets/~a" full-name id) body))
+
+(define (post-ruleset! full-name body)
+  "Create a ruleset on FULL-NAME from the request BODY."
+  (gh-send! "POST"
+            (format #f "/repos/~a/rulesets" full-name) body))
 
 (define (patch-repository! full-name body)
   "Set the settings BODY carries on FULL-NAME."

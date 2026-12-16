@@ -74,6 +74,24 @@ case "$args" in
     *"/topics"*)
         printf '{"names": ["scheme", "guile"]}\n'
         ;;
+    *"--method PUT"*"/rulesets/"*)
+        cat "$here/ruleset.json"
+        ;;
+    *"--method POST"*"/rulesets"*)
+        cat "$here/ruleset.json"
+        ;;
+    *"/code-scanning/default-setup"*)
+        cat "$here/codeql.json"
+        ;;
+    *"/code-scanning/ai-scan"*)
+        cat "$here/ai-scan.json"
+        ;;
+    *"/rulesets/"*)
+        cat "$here/ruleset.json"
+        ;;
+    *"/rulesets"*)
+        cat "$here/rulesets.json"
+        ;;
     *"--method PATCH"*)
         printf '{"full_name": "jjba23/gh-styr"}\n'
         ;;
