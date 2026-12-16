@@ -5,10 +5,12 @@
 
 (define-module (veritas unit commands-spec)
   #:use-module (gh-styr branches)
+  #:use-module (srfi srfi-1)
   #:use-module (gh-styr commands)
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
+  #:use-module (gh-styr rulesets)
   #:use-module (ice-9 format)
   #:use-module (ice-9 textual-ports)
   #:use-module (veritas all))
@@ -166,10 +168,80 @@ switch is the only difference."
                  (assert-error (lambda ()
                                  (select-repositories repos "nope")))))))
 
+(define (analysis-declaration)
+  "Return the fixture repository asking for the analysis and a new ruleset.
+
+The ruleset is named `release-rules', which the fixture does not hold, so the
+plan asks for it and the apply creates it."
+  (car (repos! (repository "jjba23/gh-styr"
+                           #:codeql? #t
+                           #:ai-scan? #t
+                           #:ai-repository-scan? #t
+                           #:rulesets (list (ruleset "release-rules"
+                                                     #:rules (list (ruleset-rule 'deletion))))))))
+
+(define scanning-suite
+  (suite "The analysis and the ruleset in a run"
+         (test
+          "the plan reports the switches and the ruleset the file asks for"
+          (let* ((changes (repository-plan (analysis-declaration)))
+                 (keys (map change-key changes)))
+            (assert-equal #:expect 4
+                          #:got (length changes))
+            (assert-true (any (lambda (key)
+                                (eq? key
+                                     'codeql?)) keys))
+            (assert-true (any (lambda (key)
+                                (eq? key
+                                     'ai-scan?)) keys))
+            (assert-true (any (lambda (key)
+                                (eq? key
+                                     'ai-repository-scan?)) keys))
+            (assert-true (any (lambda (key)
+                                (equal? key
+                                        (string->symbol
+                                         "ruleset release-rules: present")))
+                              keys))))
+         (test "applying sends one request per endpoint, and one per ruleset"
+               (let* ((repository (analysis-declaration))
+                      (changes (repository-plan repository)))
+                 (assert-eq #:expect #t
+                            #:got (apply-repository! repository changes))
+                 (assert-contains #:expect (recorded "calls")
+                  #:got
+                  "--method PATCH /repos/jjba23/gh-styr/code-scanning/default-setup --input")
+                 (assert-contains #:expect (recorded "calls")
+                  #:got
+                  "--method PATCH /repos/jjba23/gh-styr/code-scanning/ai-scan --input")
+                 (assert-contains #:expect (recorded "calls")
+                  #:got "--method POST /repos/jjba23/gh-styr/rulesets --input")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"state\":\"configured\"")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"pr_scan\":\"enabled\"")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"repository_scan\":\"enabled\"")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"name\":\"release-rules\"")))
+         (test "a ruleset the forge already holds is replaced by its id"
+               (let* ((repository (car (repos! (repository "jjba23/gh-styr"
+                                                           #:rulesets (list (ruleset
+                                                                             "branch-ruleset"
+                                                                             #:enforcement 'disabled))))))
+                      (changes (repository-plan repository)))
+                 (apply-repository! repository changes)
+                 (assert-contains #:expect (recorded "calls")
+                  #:got
+                  "--method PUT /repos/jjba23/gh-styr/rulesets/26277229 --input")))))
+
 (define (spec)
   (unless (file-exists? SCRATCH)
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run plan-suite apply-suite snapshot-suite filter-suite
-               branches-suite))
+  (veritas-run plan-suite
+               apply-suite
+               snapshot-suite
+               filter-suite
+               branches-suite
+               scanning-suite))

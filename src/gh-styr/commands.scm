@@ -33,6 +33,8 @@
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
   #:use-module (gh-styr pretty)
+  #:use-module (gh-styr rulesets)
+  #:use-module (gh-styr scanning)
   #:use-module (gh-styr snapshot)
   #:export (select-repositories
                    repository-plan
@@ -61,11 +63,27 @@ silently checked none would pass."
   (select-repositories (load-config config) pattern))
 
 (define (repository-plan repository)
-  "Return the changes REPOSITORY needs, from the questions a plan asks."
-  (let ((name (repository-name repository)))
+  "Return the changes REPOSITORY needs, from the questions a plan asks.
+
+Only what the file declares is asked about: a repository whose file names no
+analysis switch and no ruleset costs the same requests it did before there
+were any."
+  (let* ((name (repository-name repository))
+         (scanning (repository-scanning repository))
+         (rulesets (repository-rulesets repository)))
     (append (plan-changes (repository-settings repository)
                           (repository-state name)
                           (repository-topics name))
+            (if (pair? scanning)
+                (scanning-changes scanning
+                                  (code-scanning-setup name)
+                                  (ai-scan name))
+                '())
+            (if (pair? rulesets)
+                (let ((live (repository-ruleset-list name)))
+                  (append-map (lambda (set)
+                                (ruleset-changes set live)) rulesets))
+                '())
             (append-map (lambda (branch)
                           (branch-changes branch
                                           (branch-protection
@@ -124,13 +142,75 @@ per branch, and `apply-repository!' sends those."
   (not (null? (filter (lambda (change)
                         (branch-change? branch change)) changes))))
 
+(define (scanning-bodies changes endpoint)
+  "Return the `(FIELD . WORD)' pairs ENDPOINT is asked to write.
+
+The two AI Scan switches share one endpoint, so they travel together in one
+request: a request that enables `pr_scan' and disables `repository_scan' says
+both, rather than half a change."
+  (filter-map (lambda (change)
+                (and (eq? (scanning-endpoint (change-key change)) endpoint)
+                     (scanning-write (change-key change)
+                                     (change-to change)))) changes))
+
+(define (apply-scanning! name changes)
+  "Send the analysis switches CHANGES ask for, one request per endpoint."
+  (let* ((asked (filter (lambda (change)
+                          (scanning-key? (change-key change))) changes))
+         (codeql (scanning-bodies asked
+                                  'codeql))
+         (ai (scanning-bodies asked
+                              'ai-scan)))
+    (when (pair? codeql)
+      (put-code-scanning-setup! name codeql))
+    (when (pair? ai)
+      (put-ai-scan! name ai))
+    (or (pair? codeql)
+        (pair? ai))))
+
+(define (ruleset-drifted? set changes)
+  "Return #t when CHANGES carry a difference for the ruleset SET."
+  (not (null? (filter (lambda (change)
+                        (ruleset-change? set change)) changes))))
+
+(define (live-ruleset-id live name)
+  "Return the id of the live ruleset called NAME, or #f when there is none."
+  (let ((found (find (lambda (one)
+                       (equal? (assoc-ref one "name") name)) live)))
+    (and found
+         (assoc-ref found "id"))))
+
+(define (apply-rulesets! repository changes)
+  "Send every ruleset CHANGES ask for, and return #t when a request was sent.
+
+A ruleset the forge already holds is replaced by its id; one it does not hold
+yet is created, because `plan' reported it as missing."
+  (let* ((name (repository-name repository))
+         (drifted (filter (lambda (set)
+                            (ruleset-drifted? set changes))
+                          (repository-rulesets repository))))
+    (when (pair? drifted)
+      (let ((live (repository-ruleset-list name)))
+        (for-each (lambda (set)
+                    (let ((id (live-ruleset-id live
+                                               (ruleset-name set))))
+                      (if id
+                          (put-ruleset! name id
+                                        (ruleset-body set))
+                          (post-ruleset! name
+                                         (ruleset-body set))))) drifted)))
+    (pair? drifted)))
+
 (define (apply-repository! repository changes)
   "Send every change CHANGES asks for in REPOSITORY.
 
 A branch that drifted gets one `PUT' of its whole protection, built from its
-declaration, because that is the shape the endpoint takes."
+declaration, because that is the shape the endpoint takes.  The analysis
+switches and the rulesets travel on their own endpoints, one request each."
   (let* ((name (repository-name repository))
          (flat (apply-changes! name changes))
+         (scanning (apply-scanning! name changes))
+         (rulesets (apply-rulesets! repository changes))
          (branches (filter (lambda (branch)
                              (branch-drifted? branch changes))
                            (repository-branches repository))))
@@ -138,7 +218,7 @@ declaration, because that is the shape the endpoint takes."
                 (put-branch-protection! name (branch-name branch)
                                         (branch-protection-body branch)))
               branches)
-    (if (pair? branches) #t flat)))
+    (if (or (pair? branches) scanning rulesets) #t flat)))
 
 (define* (apply-config config #:optional pattern)
   "Send every difference the file asks for in PATTERN, and report what was sent."
@@ -164,14 +244,33 @@ declaration, because that is the shape the endpoint takes."
   "Print the difference for PATTERN, and answer 1 when anything drifted."
   (if (zero? (report config "check" pattern)) 0 1))
 
+(define (capture-rulesets name)
+  "Return the rulesets of NAME as declarations a file can write.
+
+A ruleset carrying a rule this version cannot state is left out rather than
+written short: a declaration that dropped a rule would `PUT' the forge back
+without it."
+  (filter-map capture-ruleset
+              (repository-ruleset-list name)))
+
+(define (capture-scanning name)
+  "Return the analysis switches of NAME, as `(KEY . VALUE)' pairs."
+  (let ((codeql (code-scanning-setup name))
+        (ai (ai-scan name)))
+    (map (lambda (key)
+           (cons key
+                 (scanning-answer key codeql ai)))
+         '(codeql? ai-scan? ai-repository-scan?))))
+
 (define (write-snapshot output force?)
   "Write every repository this account can see to OUTPUT, and return the count.
 
 The file is one `repository' form per repository, with every setting the forge
-reports and the topics of their own endpoint, so loading it and planning over
-it finds nothing to change.  An existing OUTPUT is refused unless FORCE? is
-true: a first run writes a file a person then edits, and a snapshot that wrote
-over it silently would throw those edits away."
+reports, the topics of their own endpoint, the analysis switches and the
+rulesets they hold, so loading it and planning over it finds nothing to change.
+An existing OUTPUT is refused unless FORCE? is true: a first run writes a file
+a person then edits, and a snapshot that wrote over it silently would throw
+those edits away."
   (when (and (not force?)
              (file-exists? output))
     (error (format #f
@@ -182,10 +281,10 @@ over it silently would throw those edits away."
       (error "gh-styr: the token sees no repository; nothing was written"))
     (let ((declarations (map (lambda (repository)
                                (let ((name (assoc-ref repository "full_name")))
-                                 ;; The listing leaves out the merge settings
-                                 ;; and the protected branches, so each
-                                 ;; repository is asked for the answer a plan
-                                 ;; compares against.
+                                 ;; The listing leaves out the merge settings,
+                                 ;; the protected branches, the analysis and the
+                                 ;; rulesets, so each repository is asked for
+                                 ;; the answer a plan compares against.
                                  (declaration
                                   name
                                   (repository-state name)
@@ -193,7 +292,9 @@ over it silently would throw those edits away."
                                   (map (lambda (entry)
                                          (capture-branch (car entry)
                                                          (cdr entry)))
-                                       (protected-branches name)))))
+                                       (protected-branches name))
+                                  (capture-rulesets name)
+                                  (capture-scanning name))))
                              repositories)))
       (call-with-output-file output
         (lambda (port)
