@@ -7,10 +7,12 @@ and which refusals are worth keeping.
 
 ## Where gh-styr is today
 
-Twelve modules under `src/gh-styr/`, about three thousand lines of Guile 3, MIT
+Fourteen modules under `src/gh-styr/`, about four thousand lines of Guile 3, MIT
 licensed, with no build step. It configures repositories that already exist: a
-`PATCH` of the settings a file names, a `PUT` of its topics and one `PUT` per
-protected branch, through the `gh` the operator has already signed in.
+`PATCH` of the settings a file names, a `PUT` of its topics, the analysis
+switches that live on the code scanning endpoints, one `POST` or `PUT` per
+ruleset and one `PUT` per protected branch, through the `gh` the operator has
+already signed in.
 
 What exists and is tested:
 
@@ -33,6 +35,15 @@ What exists and is tested:
   all of it: an unwritten key is its default and the plan shows turning a live
   switch off. `fetch` reads every protected branch back into the same form, and
   a snapshot plans clean.
+- **Rulesets, stated whole.** A `ruleset` form declares a repository's ruleset:
+  its target, enforcement, the ref patterns it covers, the rules it applies and
+  the actors that may bypass it. A rule type this version cannot state is not
+  guessed at — `capture-ruleset` answers `#f` and `plan` reports it — and a
+  ruleset the forge does not hold is created rather than silently skipped.
+- **The analysis a repository runs.** `#:codeql?`, `#:ai-scan?` and
+  `#:ai-repository-scan?` compare the code scanning default setup and the two
+  AI Scan switches, each on the endpoint it lives on, because none of them is a
+  repository setting.
 - **A terminal that reads well.** The plan, the apply and the summaries carry
   a banner, aligned keys and colour where the port can read it, and fall back
   to plain ASCII text on a pipe. `--repo` narrows a run to the repositories a
@@ -55,9 +66,11 @@ What exists and is tested:
   written file plans clean: what it says is what the forge holds.
 
 What it does not do is stated as plainly. It does not create, delete, rename or
-transfer a repository. It does not touch branch protection, rulesets, labels,
-collaborators, files, releases or actions permissions. The window is a view of
-the file, not an editor: it does not change a setting behind the file's back.
+transfer a repository. It does not touch labels, collaborators, files, releases
+or actions permissions, and it does not manage the toggles GitHub keeps behind
+its own settings page, such as Dependabot malware alerts, which no API field or
+endpoint carries. The window is a view of the file, not an editor: it does not
+change a setting behind the file's back.
 
 ## The vision
 
@@ -80,9 +93,6 @@ the file, not an editor: it does not change a setting behind the file's back.
 
 ## Features that are in scope and not built yet
 
-- **Rulesets.** Branch protection covers one branch's classic protection now;
-  rulesets are the newer shape, with per-branch patterns and a set of rules
-  rather than a flat record, and they remain out of scope.
 - **Labels.** Declared as a list of name, colour and description, applied by
   creating, updating and deleting. Deletion is the hard part: a repository
   accumulates labels nobody declared, and removing them is a decision a file
@@ -129,11 +139,13 @@ in a sitting, is checked as it is written, and answers with a diff.
 
 ## Closing
 
-The in-scope items are ordered by what a repository needs next: labels, then
-rulesets. The design question in the vision — whether a file is a patch or a
-whole truth — decides the shape of both, and deserves an answer before a
-patch. Branch protection answered it for one object: a `branch` form states
-the whole protection of that branch, because the endpoint replaces it whole,
-while repository settings stay a patch.
+The in-scope items are ordered by what a repository needs next: labels. The
+design question in the vision — whether a file is a patch or a whole truth —
+decides the shape of each, and deserves an answer before a patch. Branch
+protection answered it for one object: a `branch` form states the whole
+protection of that branch, because the endpoint replaces it whole, while
+repository settings stay a patch. Rulesets answered it the same way: a
+`ruleset` form states the whole ruleset, and the three analysis switches state
+one field each on the endpoint that owns it.
 
 *This document describes intent, not commitments.*

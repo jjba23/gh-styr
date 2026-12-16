@@ -234,6 +234,100 @@ A branch name is checked before a request is built (no whitespace, control
 characters, `~^:?*[\` or a leading or trailing slash) and is percent-encoded
 when it names the endpoint, so `release/1.0` travels as `release%2F1.0`.
 
+** Rulesets
+
+`#:rulesets` declares the rulesets a repository holds, as a list of `ruleset`
+forms:
+
+#+begin_src scheme
+(repository "gh-styr"
+  #:rulesets
+  (list (ruleset "branch-ruleset"
+                 #:enforcement 'active
+                 #:target 'branch
+                 #:include '("~DEFAULT_BRANCH")
+                 #:exclude '()
+                 #:rules (list (ruleset-rule 'deletion)
+                               (ruleset-rule 'non-fast-forward)
+                               (ruleset-rule 'required-linear-history)
+                               (ruleset-rule 'required-signatures)
+                               (ruleset-rule 'pull-request
+                                             #:required-approving-review-count 1
+                                             #:require-code-owner-review? #t
+                                             #:required-review-thread-resolution? #t
+                                             #:allowed-merge-methods '(squash rebase))
+                               (ruleset-rule 'copilot-code-review)
+                               (ruleset-rule 'code-scanning
+                                             #:tools (list (code-scanning-tool "CodeQL")))
+                               (ruleset-rule 'code-quality #:severity 'errors))
+                 #:bypass-actors (list (bypass-actor 'repository-role 5)))))
+#+end_src
+
+A `ruleset` form states the whole ruleset, the way a `branch` form states the
+whole protection of a branch: the endpoint replaces the ruleset in one request,
+so a key that is not written takes its GitHub default and `plan` shows turning
+a live rule off.  A ruleset the file does not name is never touched, and one
+the forge does not hold is a change `apply` answers with `POST` — the ruleset
+is created rather than only replaced.
+
+| Key               | GitHub field | Value                                        |
+|-------------------+--------------+----------------------------------------------|
+| `#:enforcement`   | `enforcement` | `active`, `evaluate` or `disabled`          |
+| `#:target`        | `target`     | `branch`, `tag` or `push`                    |
+| `#:include`       | `conditions.ref_name.include` | list of ref patterns; compared as a set |
+| `#:exclude`       | `conditions.ref_name.exclude` | list of ref patterns; compared as a set |
+| `#:rules`         | `rules`      | list of `ruleset-rule` forms; one per type  |
+| `#:bypass-actors` | `bypass_actors` | list of `bypass-actor` forms; compared as a set |
+
+A rule type this program does not know is an error when the file names it, and
+one the forge reports is a change to `apply` rather than something guessed at:
+a live ruleset carrying one is reported, not diffed rule by rule.
+
+| `ruleset-rule` type | Parameters and their defaults |
+|---------------------+-------------------------------|
+| `deletion`, `non-fast-forward`, `required-linear-history`, `required-signatures` | none |
+| `pull-request` | `#:required-approving-review-count` (0), `#:dismiss-stale-reviews-on-push?` (`#f`), `#:require-code-owner-review?` (`#f`), `#:require-last-push-approval?` (`#f`), `#:required-review-thread-resolution?` (`#f`), `#:require-extra-approval-for-unattributed-changes?` (`#f`), `#:allowed-merge-methods` (`'(merge squash rebase)`), `#:required-reviewers` (`#()`) |
+| `copilot-code-review` | `#:review-on-push?` (`#f`), `#:review-draft-pull-requests?` (`#f`) |
+| `code-scanning` | `#:tools` — a non-empty list of `code-scanning-tool` forms |
+| `code-quality` | `#:severity` — `errors`, `warnings`, `notes` or `all` |
+
+#+begin_src scheme
+(code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher
+                            #:alerts-threshold 'errors)
+(bypass-actor 'repository-role 5 #:mode 'always)
+#+end_src
+
+`code-scanning-tool` defaults to `high-or-higher` and `errors`;
+`security-alerts-threshold` also takes `none`, `critical` and `medium-or-higher`,
+and `alerts-threshold` `none`, `errors-and-warnings` and `all`.  `bypass-actor`
+takes a type — `integration`, `organization-admin`, `repository-role`, `team`,
+`deploy-key` or `user` — an actor id where the type needs one, and a mode of
+`always`, `pull-request` or `exempt`.
+
+** Code scanning and AI Scan
+
+Three switches say what analysis a repository runs.  Each lives on an endpoint
+of its own, which is why they are not rows of the repository settings:
+
+#+begin_src scheme
+(repository "gh-styr"
+  #:codeql? #t               ; CodeQL, through the code scanning default setup
+  #:ai-scan? #t              ; AI Scan on pull requests
+  #:ai-repository-scan? #t)  ; AI Scan over the default branch
+#+end_src
+
+| Key                     | GitHub field                                   | `#t`           | `#f`             |
+|-------------------------+------------------------------------------------+----------------+------------------|
+| `#:codeql?`             | `code-scanning/default-setup` `state`          | `configured`   | `not-configured` |
+| `#:ai-scan?`            | `code-scanning/ai-scan` `pr_scan`              | `enabled`      | `disabled`       |
+| `#:ai-repository-scan?` | `code-scanning/ai-scan` `repository_scan`      | `enabled`      | `disabled`       |
+
+A switch the file does not write is left as the forge has it, and one that
+differs is a `PATCH` of the field it names — the two AI Scan switches travel
+together in one request.  The default setup's own keys (`query_suite`,
+`languages`, `threat_model`) are left where they are: what is managed is
+whether the analysis runs.
+
 ** Topics
 
 `#:topics` is a list of strings — lowercase letters, digits and hyphens.  The
@@ -264,14 +358,23 @@ the answer.
 1. `GET /repos/OWNER/NAME` — the settings GitHub reports.
 2. `GET /repos/OWNER/NAME/topics` — the topics, which that first answer does
    not carry.
-3. For every declared branch, `GET /repos/OWNER/NAME/branches/BRANCH` and,
+3. When the file declares an analysis switch,
+   `GET /repos/OWNER/NAME/code-scanning/default-setup` and
+   `GET .../code-scanning/ai-scan`.
+4. When the file declares a ruleset, `GET /repos/OWNER/NAME/rulesets` and,
+   for each one it lists, `GET .../rulesets/ID`.
+5. For every declared branch, `GET /repos/OWNER/NAME/branches/BRANCH` and,
    when the branch is protected, `GET .../protection`.
-4. Compare every declared key.  A key that is not declared is not compared; a
-   branch form compares every protection key against its GitHub default.
-5. `PATCH /repos/OWNER/NAME` with only the settings that differ,
-   `PUT /repos/OWNER/NAME/topics` when the topics differ, and one
-   `PUT /repos/OWNER/NAME/branches/BRANCH/protection` for every drifting
-   branch.  A repository with no difference gets no request.
+6. Compare every declared key.  A key that is not declared is not compared; a
+   branch form compares every protection key against its GitHub default, and a
+   ruleset form compares its whole ruleset against what the forge holds.
+7. `PATCH /repos/OWNER/NAME` with only the settings that differ,
+   `PUT /repos/OWNER/NAME/topics` when the topics differ,
+   `PATCH .../code-scanning/default-setup` and `PATCH .../code-scanning/ai-scan`
+   for the analysis that differs, `POST /repos/OWNER/NAME/rulesets` for a
+   ruleset the forge does not hold and `PUT .../rulesets/ID` for one it does,
+   and one `PUT /repos/OWNER/NAME/branches/BRANCH/protection` for every
+   drifting branch.  A repository with no difference gets no request.
 
 The requests go through `gh api`, so authentication, `GH_HOST`, enterprise
 hosts, proxies and `GITHUB_TOKEN` are the ones `gh` already honours.  A JSON
@@ -352,14 +455,19 @@ gh-styr fetch --force                # write over what is there
 private, owned, in an organisation, borrowed as a collaborator — a page at a
 time.  Each one is then read the way `plan` reads it: the settings from its own
 `GET /repos/OWNER/NAME`, because the listing leaves the merge settings out, the
-topics from their own endpoint, and the protection of every protected branch
-from `GET /repos/OWNER/NAME/branches?per_page=100` and the protection endpoint
-of each protected one.
+topics from their own endpoint, the analysis switches from the two code
+scanning endpoints, every ruleset from the ruleset listing and its own endpoint,
+and the protection of every protected branch from
+`GET /repos/OWNER/NAME/branches?per_page=100` and the protection endpoint of
+each protected one.
 
-The file states every setting gh-styr manages, for every repository, its topics
-and its protected branches last.  Nothing is left to a default a reader would
-have to go and look up, so `plan` over the file you just wrote reports no drift
-and `apply` sends nothing: the file says what the forge holds.
+The file states every setting gh-styr manages, for every repository, its topics,
+its analysis switches, its protected branches and its rulesets last.  Nothing is
+left to a default a reader would have to go and look up, so `plan` over the file
+you just wrote reports no drift and `apply` sends nothing: the file says what
+the forge holds.  A ruleset carrying a rule type this version cannot state is
+left out of the file rather than written short, so a snapshot never asks for a
+ruleset with a rule missing.
 
 An existing file is refused unless `--force` is given.  The first snapshot is a
 file a person then edits — dropping a repository, turning sixty identical
@@ -375,7 +483,8 @@ left as it is on the forge.
 - `gh`, authenticated (`gh auth login`), with a token that can administer every
   repository the file names.  The `repo` scope is enough for repository
   settings, and it is what lets `fetch` see the private ones; the security
-  analysis toggles and branch protection need admin rights on that repository.
+  analysis toggles, branch protection, the code scanning default setup, AI Scan
+  and rulesets need admin rights on that repository.
 - `guile-g-golf`, GTK 4 and `gobject-introspection` for `gh-styr gui`; the
   other subcommands run without them.  The manifest and `guix.scm` carry them.
 
@@ -401,11 +510,19 @@ Specs live in `test/veritas/unit/`, one per module, and are named
 
 * What it does not do
 
-Creating repositories, deleting them, rulesets, labels, collaborators, files,
-releases and actions permissions are all out of scope for now, and `VISION.md`
-says which of them are in scope and what the question is that has to be
-answered first.  Nothing is managed that this README does not list: a setting
-gh-styr has no key for is a setting it will never move.
+Creating repositories, deleting them, labels, collaborators, files, releases
+and actions permissions are all out of scope for now, and `VISION.md` says which
+of them are in scope and what the question is that has to be answered first.
+Nothing is managed that this README does not list: a setting gh-styr has no key
+for is a setting it will never move.  A rule type or a ruleset condition this
+version has no vocabulary for is not written either: `plan` reports a live
+ruleset carrying one rather than replacing it blind.
+
+Dependabot malware alerts have no REST or GraphQL field — GitHub stores the
+toggle behind the settings page and ignores it in `PATCH /repos/OWNER/NAME` —
+so gh-styr neither reads nor writes them.  Turning them on is a click in
+Settings → Code security and analysis, and a plan cannot show whether it was
+done.
 
 The window is a view of the file, not an editor: it plans, applies and fetches,
 and a setting is still changed by editing the file.

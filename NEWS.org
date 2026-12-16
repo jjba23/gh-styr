@@ -8,6 +8,54 @@ This project adheres to [[https://semver.org/spec/v2.0.0.html][Semantic Versioni
 
 *[Unreleased]
 
+** v0.5.0 (2026-12-16)
+
+*** Added
+
+- Rulesets in the configuration language: `#:rulesets` takes a list of
+  `ruleset` forms, each stating the target, enforcement, ref patterns, rules
+  and bypass actors of one ruleset.  `(gh-styr rulesets)` owns the vocabulary,
+  the `POST`/`PUT` body and the decoder; `(gh-styr config)` re-exports
+  `ruleset`, `ruleset-rule`, `code-scanning-tool` and `bypass-actor`.
+- The rule table covers `deletion`, `non-fast-forward`,
+  `required-linear-history`, `required-signatures`, `pull-request` (review
+  count, stale-review dismissal, code owner review, last-push approval, thread
+  resolution, the extra approval for unattributed changes, allowed merge
+  methods and required reviewers), `copilot-code-review`, `code-scanning` (the
+  tools that must report, with their thresholds) and `code-quality` (the
+  severity merges block on).
+- The analysis a repository runs: `#:codeql?`, `#:ai-scan?` and
+  `#:ai-repository-scan?`, compared against
+  `GET /repos/OWNER/NAME/code-scanning/default-setup` and
+  `GET .../code-scanning/ai-scan`.  `(gh-styr scanning)` owns the three
+  switches, the field each one is, and the two words that field takes.
+- `plan` compares every declared ruleset and analysis switch, `apply` sends one
+  `POST /repos/OWNER/NAME/rulesets` for a ruleset the forge does not hold and
+  one `PUT .../rulesets/ID` for one it does, and one `PATCH` per code scanning
+  endpoint that drifts (the two AI Scan switches travel in one request).
+- `fetch` writes the analysis switches and every ruleset the forge holds into
+  the snapshot, with the ruleset's keys and rules each on a line; a snapshot
+  with rulesets and switches plans clean.
+- Specs: `(veritas unit rulesets-spec)` and `(veritas unit scanning-spec)`,
+  ruleset and analysis coverage in the config, plan, commands, snapshot and
+  transport specs, and the fake `gh` answers the new endpoints.
+
+*** Changed
+
+- A rule type this version cannot state is not guessed at: `capture-ruleset`
+  answers `#f`, so `fetch` leaves that ruleset out of the snapshot and `plan`
+  reports the live ruleset as one change rather than replacing it blind.
+- Rulesets and the analysis switches are asked for only when the file declares
+  them, so a repository whose file names neither costs the same requests it
+  did before.
+
+*** Verified
+
+- Dependabot malware alerts have no REST or GraphQL field: `PATCH
+  /repos/OWNER/NAME` ignores `security_and_analysis.dependabot_malware_alerts`
+  and the repository answer does not report it, so gh-styr cannot read or diff
+  them.  The README says so where it lists what gh-styr does not do.
+
 ** v0.4.0 (2026-12-16)
 
 *** Added
