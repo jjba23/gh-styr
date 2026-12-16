@@ -159,14 +159,24 @@
   (params rule-type-params))
 
 (define rule-types
-  (list (make-rule-type 'deletion "deletion"
-                        '())
-        (make-rule-type 'non-fast-forward "non_fast_forward"
-                        '())
-        (make-rule-type 'required-linear-history "required_linear_history"
-                        '())
-        (make-rule-type 'required-signatures "required_signatures"
-                        '())
+  (list (make-rule-type 'creation "creation" '())
+        (make-rule-type 'update "update"
+                        (list (make-param 'update-allows-fetch-and-merge?
+                                          "update_allows_fetch_and_merge"
+                                          'boolean #f)))
+        (make-rule-type 'deletion "deletion" '())
+        (make-rule-type 'non-fast-forward "non_fast_forward" '())
+        (make-rule-type 'required-linear-history "required_linear_history" '())
+        (make-rule-type 'required-signatures "required_signatures" '())
+        (make-rule-type 'required-status-checks "required_status_checks"
+                        (list (make-param 'checks "required_status_checks"
+                                          'objects #())
+                              (make-param 'strict-required-status-checks-policy?
+                                          "strict_required_status_checks_policy"
+                                          'boolean #f)
+                              (make-param 'do-not-enforce-on-create?
+                                          "do_not_enforce_on_create"
+                                          'boolean #f)))
         (make-rule-type 'pull-request "pull_request"
                         (list (make-param 'required-approving-review-count
                                           "required_approving_review_count"
@@ -285,7 +295,32 @@ word this version has not read yet."
   "Return VALUE when it is a JSON object or array this program passes through."
   (unless (or (vector? value)
               (list? value))
-    (fail "~s takes a JSON value, got ~s" key value)) value)
+    (fail "~s takes a JSON value, got ~s" key value))
+  value)
+
+(define (json-object? value)
+  "Return #t when VALUE is an alist of string keys, which JSON calls an object."
+  (and (list? value)
+       (pair? value)
+       (every (lambda (pair)
+                (and (pair? pair)
+                     (string? (car pair)))) value)))
+
+(define (json-shape value)
+  "Return VALUE with the two spellings of a JSON array made one.
+
+A file writes a list where GitHub reports an array; an object is an alist of
+string keys and stays one, so an array is told from an object by what its
+elements are."
+  (cond
+    ((vector? value)
+     (list->vector (map json-shape (vector->list value))))
+    ((json-object? value)
+     (map (lambda (pair)
+            (cons (car pair) (json-shape (cdr pair)))) value))
+    ((list? value)
+     (list->vector (map json-shape value)))
+    (else value)))
 
 (define (check-param param value)
   "Return VALUE checked against what PARAM takes."
@@ -532,16 +567,21 @@ written as forms rather than as a quote."
   "Return #t when two values of KEY, a parameter of a TYPE rule, are one value.
 
 The allowed merge methods are a set: GitHub keeps its own order, so both lists
-are sorted before they are compared."
+are sorted before they are compared.  A value passed through as it came is
+compared in one JSON shape, so an empty list and an empty array -- which are
+one answer a file and the forge spell two ways -- are the same value."
   (let ((param (parameter-for type key)))
-    (if (and param
-             (eq? (param-kind param)
-                  'methods)
-             (list? left)
-             (list? right))
-        (equal? (sort (map symbol->string left) string<?)
-                (sort (map symbol->string right) string<?))
-        (equal? left right))))
+    (cond
+      ((and param
+            (eq? (param-kind param) 'methods)
+            (list? left)
+            (list? right))
+       (equal? (sort (map symbol->string left) string<?)
+               (sort (map symbol->string right) string<?)))
+      ((and param
+            (eq? (param-kind param) 'objects))
+       (equal? (json-shape left) (json-shape right)))
+      (else (equal? left right)))))
 
 (define (capture-tool live)
   "Return the code scanning tool LIVE reports."
@@ -643,11 +683,11 @@ not hold is a ruleset gh-styr leaves alone."
                                       (word->json alert-thresholds
                                                   (code-scanning-tool-alerts-threshold
                                                    tool))))) value)))
-    ((severity)
-     (word->json severities value))
-    (else value)))
-
-(define (rule-body rule)
+        ((severity) (word->json severities value))
+        ((objects) (json-shape value))
+        (else value)))
+    
+    (define (rule-body rule)
   "Return RULE as the JSON object a request carries."
   (let* ((spec (rule-type-for (ruleset-rule-type rule)))
          (parameters (ruleset-rule-parameters rule)))

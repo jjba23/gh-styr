@@ -329,5 +329,104 @@
             (assert-equal #:expect "active"
                           #:got (assoc-ref body "enforcement"))))))
 
+(define more-rules-suite
+  (suite "The rules a ruleset carries besides the ones a branch protection has"
+         (test "creation and update are rules of their own"
+               (let ((set (ruleset "x"
+                                   #:rules (list (ruleset-rule 'creation)
+                                                 (ruleset-rule 'update)))))
+                 (assert-equal #:expect 2
+                               #:got (length (ruleset-rules set)))
+                 (assert-eq #:expect #f
+                            #:got (parameter (rule-of set 'update)
+                                             'update-allows-fetch-and-merge))
+                 (assert-eq #:expect #t
+                            #:got (parameter (rule-of
+                                              (ruleset "x"
+                                                       #:rules
+                                                       (list (ruleset-rule
+                                                              'update
+                                                              #:update-allows-fetch-and-merge?
+                                                              #t)))
+                                             'update)
+                                             'update-allows-fetch-and-merge?))))
+         (test "required status checks name the checks and whether they are strict"
+               (let* ((set (ruleset "x"
+                                    #:rules
+                                    (list (ruleset-rule
+                                           'required-status-checks
+                                           #:checks
+                                           '((("context" . "ci/test")))
+                                           #:strict-required-status-checks-policy?
+                                           #t))))
+                      (parameters (assoc-ref
+                                   (vector-ref (assoc-ref (ruleset-body set)
+                                                          "rules")
+                                               0)
+                                   "parameters")))
+                 (assert-eq #:expect #t
+                            #:got (assoc-ref
+                                   parameters
+                                   "strict_required_status_checks_policy"))
+                 (assert-equal #:expect #((("context" . "ci/test")))
+                               #:got (assoc-ref parameters
+                                                "required_status_checks"))))
+         (test "an empty list and an empty array are one answer"
+               ;; A file writes `'()' where GitHub reports `[]'; a ruleset that
+               ;; named one and read the other would drift forever.
+               (let* ((set (capture-ruleset LIVE))
+                      (pull (rule-of set 'pull-request)))
+                 (assert-true (rule-parameter-equal?
+                               'pull-request 'required-reviewers
+                               (parameter pull 'required-reviewers)
+                               '()))
+                 (assert-equal #:expect #()
+                               #:got (assoc-ref
+                                      (assoc-ref
+                                       (vector-ref
+                                        (assoc-ref
+                                         (ruleset-body
+                                          (ruleset "x"
+                                                   #:rules
+                                                   (list (ruleset-rule
+                                                          'pull-request
+                                                          #:required-reviewers
+                                                          '()))))
+                                         "rules")
+                                        0)
+                                       "parameters")
+                                      "required_reviewers"))))))
+
+(define live-checks
+  '(("name" . "checks")
+    ("target" . "branch")
+    ("enforcement" . "active")
+    ("conditions" . (("ref_name" . (("include" . #("~DEFAULT_BRANCH"))
+                                    ("exclude" . #())))))
+    ("rules" . #((("type" . "required_status_checks")
+                  ("parameters" . (("do_not_enforce_on_create" . #f)
+                                   ("required_status_checks" . #((("context" . "ci/test")
+                                                                 ("integration_id" . 15368))))
+                                   ("strict_required_status_checks_policy" . #t))))))
+    ("bypass_actors" . #())))
+
+(define captured-rules-suite
+  (suite "A live ruleset of a rule type this version states"
+         (test "the required status checks come back as the declaration"
+               (let* ((set (capture-ruleset live-checks))
+                      (rule (rule-of set 'required-status-checks)))
+                 (assert-true (ruleset? set))
+                 (assert-eq #:expect #t
+                            #:got (parameter
+                                   rule 'strict-required-status-checks-policy?))
+                 (assert-equal #:expect #((("context" . "ci/test")
+                                           ("integration_id" . 15368)))
+                               #:got (parameter rule 'checks))))
+         (test "a captured ruleset is encoded as the body the forge reported"
+               (let ((body (ruleset-body (capture-ruleset live-checks))))
+                 (assert-equal #:expect 1
+                               #:got (vector-length (assoc-ref body "rules")))))))
+
 (define (spec)
-  (veritas-run defaults-suite validation-suite body-suite live-suite))
+  (veritas-run defaults-suite validation-suite body-suite live-suite
+               more-rules-suite captured-rules-suite))
