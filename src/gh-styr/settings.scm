@@ -232,6 +232,9 @@ field rather than keeping the old text."
               (unless (memq method merge-methods)
                 (fail "~s is not a merge method: ~{~a~^, ~}" method
                       merge-methods))) methods)
+  (unless (= (length methods)
+             (length (delete-duplicates methods)))
+    (fail "merge-methods names a method twice: ~s" methods))
   (list (cons 'allow-merge-commit?
               (and (memq 'merge methods) #t))
         (cons 'allow-squash-merge?

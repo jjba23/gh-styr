@@ -86,11 +86,15 @@
                (assert-error (lambda ()
                                (expand-settings '((merge-methods sqaush))))
                              #:name "a misspelling"))
-         (test "two answers to one question are refused"
-               (assert-error (lambda ()
-                               (expand-settings '((merge-methods squash)
-                                                  (allow-squash-merge? . #t))))
-                             #:name "merge-methods beside allow-squash-merge?"))))
+                  (test "a method written twice is refused"
+                        (assert-error (lambda ()
+                                       (expand-settings '((merge-methods squash squash))))
+                                      #:name "one method is one answer"))
+                  (test "two answers to one question are refused"
+                        (assert-error (lambda ()
+                                       (expand-settings '((merge-methods squash)
+                                                          (allow-squash-merge? . #t))))
+                                      #:name "merge-methods beside allow-squash-merge?"))))
 
 (define encode-suite
   (suite "A declared value, written as the request GitHub takes"
