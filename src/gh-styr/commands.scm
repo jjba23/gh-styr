@@ -28,6 +28,7 @@
   #:use-module (ice-9 format)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
   #:use-module (gh-styr plan)
@@ -36,6 +37,7 @@
   #:export (select-repositories
                    repository-plan
                    apply-changes!
+                   apply-repository!
                    write-snapshot
                    plan-config
                    apply-config
@@ -59,11 +61,16 @@ silently checked none would pass."
   (select-repositories (load-config config) pattern))
 
 (define (repository-plan repository)
-  "Return the changes REPOSITORY needs, from the two questions a plan asks."
+  "Return the changes REPOSITORY needs, from the questions a plan asks."
   (let ((name (repository-name repository)))
-    (plan-changes (repository-settings repository)
-                  (repository-state name)
-                  (repository-topics name))))
+    (append (plan-changes (repository-settings repository)
+                          (repository-state name)
+                          (repository-topics name))
+            (append-map (lambda (branch)
+                          (branch-changes branch
+                                          (branch-protection
+                                           name (branch-name branch))))
+                        (repository-branches repository)))))
 
 (define (report config command pattern)
   "Print the difference every selected repository has, and count the drifting.
@@ -98,7 +105,8 @@ summary line at the end, so a pipeline's log has a number in it."
 
 A repository with no difference sends nothing at all, which is what makes a
 run over sixty repositories in order two questions each and a write only to
-the ones that drifted."
+the ones that drifted.  Branch protection changes travel as their own request
+per branch, and `apply-repository!' sends those."
   (let ((body (changes->patch-body changes))
         (topics (changes->topics changes)))
     (if (and (null? body)
@@ -110,6 +118,27 @@ the ones that drifted."
           (when topics
             (put-topics! name topics))
           #t))))
+
+(define (branch-drifted? branch changes)
+  "Return #t when CHANGES carry a protection difference for BRANCH."
+  (not (null? (filter (lambda (change)
+                        (branch-change? branch change)) changes))))
+
+(define (apply-repository! repository changes)
+  "Send every change CHANGES asks for in REPOSITORY.
+
+A branch that drifted gets one `PUT' of its whole protection, built from its
+declaration, because that is the shape the endpoint takes."
+  (let* ((name (repository-name repository))
+         (flat (apply-changes! name changes))
+         (branches (filter (lambda (branch)
+                             (branch-drifted? branch changes))
+                           (repository-branches repository))))
+    (for-each (lambda (branch)
+                (put-branch-protection! name (branch-name branch)
+                                        (branch-protection-body branch)))
+              branches)
+    (if (pair? branches) #t flat)))
 
 (define* (apply-config config #:optional pattern)
   "Send every difference the file asks for in PATTERN, and report what was sent."
@@ -124,7 +153,7 @@ the ones that drifted."
         (let* ((repository (car repositories))
                (name (repository-name repository))
                (changes (repository-plan repository)))
-          (apply-changes! name changes)
+          (apply-repository! repository changes)
           (display (apply-block name changes))
           (loop (cdr repositories)
                 (+ counted 1)
@@ -153,12 +182,18 @@ over it silently would throw those edits away."
       (error "gh-styr: the token sees no repository; nothing was written"))
     (let ((declarations (map (lambda (repository)
                                (let ((name (assoc-ref repository "full_name")))
-                                 ;; The listing leaves out the merge settings,
-                                 ;; so each repository is asked for the answer
-                                 ;; a plan compares against.
-                                 (declaration name
-                                              (repository-state name)
-                                              (repository-topics name))))
+                                 ;; The listing leaves out the merge settings
+                                 ;; and the protected branches, so each
+                                 ;; repository is asked for the answer a plan
+                                 ;; compares against.
+                                 (declaration
+                                  name
+                                  (repository-state name)
+                                  (repository-topics name)
+                                  (map (lambda (entry)
+                                         (capture-branch (car entry)
+                                                         (cdr entry)))
+                                       (protected-branches name)))))
                              repositories)))
       (call-with-output-file output
         (lambda (port)

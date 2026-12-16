@@ -318,7 +318,7 @@ class for a coloured label the way it has one for a dim or a title."
   (let ((key (make <gtk-label>
                #:label (symbol->string (change-key change))
                #:xalign 0.0
-               #:width-request 200))
+               #:width-request 220))
         (old (text-label (string-append "- " (shown (change-from change)))
                          #:classes '("monospace")
                          #:color colour-error
@@ -332,6 +332,7 @@ class for a coloured label the way it has one for a dim or a title."
         (row (make <gtk-box> #:orientation 'horizontal #:spacing 12
                               #:hexpand #t)))
     (gtk-widget-add-css-class key "monospace")
+    (gtk-label-set-wrap key #t)
     (append-children values (list old new))
     (append-children row (list key values))
     row))
@@ -522,7 +523,14 @@ GitHub again."
                                              (car pair))
                                   'info)
                       (flush-ui ui)
-                      (apply-changes! (car pair) (cdr pair))
+                      (let ((index (index-of
+                                    (lambda (repository)
+                                      (string=? (repository-name repository)
+                                                (car pair)))
+                                    repositories)))
+                        (when index
+                          (apply-repository! (list-ref repositories index)
+                                             (cdr pair))))
                       (loop (cdr rest) (+ done 1)))))
                 ;; A repository that was sent is taken as matching the file; a
                 ;; read straight afterwards can still answer from a replica.

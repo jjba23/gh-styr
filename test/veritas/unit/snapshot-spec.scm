@@ -4,6 +4,7 @@
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 (define-module (veritas unit snapshot-spec)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr commands)
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
@@ -37,6 +38,12 @@
 
 (define TOPICS
   '("scheme" "guile"))
+
+;; The answer `GET .../branches/trunk/protection' gives in the fixture.
+(define PROTECTION
+  (call-with-input-file "test/fixtures/fake-gh/branch-protection.json"
+    (lambda (port)
+      (json-string->scm (get-string-all port)))))
 
 ;;; HELPERS
 
@@ -181,7 +188,20 @@ taken it."
                  (assert-contains #:expect text
                                   #:got "(repos!")
                  (assert-contains #:expect text
-                                  #:got "#:description")))))
+                                  #:got "#:description")))
+         (test "a protected branch is written as a branch form"
+               (let* ((trunk (capture-branch "trunk" PROTECTION))
+                      (text (declaration-text
+                             (declaration "jjba23/gh-styr" LIVE TOPICS
+                                         (list trunk)))))
+                 (assert-contains #:expect text
+                                  #:got "#:branches (list")
+                 (assert-contains #:expect text
+                                  #:got "(branch \"trunk\"")
+                 (assert-contains #:expect text
+                                  #:got "#:required-checks '(\"ci/test\")")
+                 (assert-contains #:expect text
+                                  #:got "#:allow-fork-syncing? #f")))))
 
 (define round-trip-suite
   (suite "A snapshot is a file gh-styr reads back with nothing to change"
@@ -200,7 +220,25 @@ taken it."
                    (assert-equal #:expect '()
                                  #:got (plan-changes (repository-settings (car
                                                                            repositories))
-                                                     LIVE TOPICS)))))))
+                                                     LIVE TOPICS)))))
+         (test "a snapshot with a protected branch plans clean"
+               (let* ((path (scratch-file "branch-round-trip.scm"))
+                      (trunk (capture-branch "trunk" PROTECTION)))
+                 (call-with-output-file path
+                   (lambda (port)
+                     (display (snapshot-text
+                               (list (declaration "jjba23/gh-styr" LIVE TOPICS
+                                                  (list trunk))))
+                              port)))
+                 (let* ((repositories (load-config path))
+                        (branches (repository-branches (car repositories))))
+                   (assert-equal #:expect 1
+                                 #:got (length branches))
+                   (assert-equal #:expect "trunk"
+                                 #:got (branch-name (car branches)))
+                   (assert-equal #:expect '()
+                                 #:got (branch-changes (car branches)
+                                                       PROTECTION)))))))
 
 (define symmetry-suite
   (suite "A declaration, applied and captured again"
@@ -255,8 +293,15 @@ taken it."
                   #:got "#:allow-merge-commit? #t"
                   #:name
                   "a setting the listing leaves out comes from the repository itself")
+                 (assert-contains #:expect (read-file out)
+                  #:got "#:branches (list"
+                  #:name "a protected branch is written as a branch form")
                  (assert-equal #:expect 1
-                               #:got (length (load-config out)))))
+                               #:got (length (load-config out)))
+                 (assert-equal #:expect 1
+                               #:got (length (repository-branches
+                                              (car (load-config out))))
+                               #:name "the captured branch is declared")))
          (test "an existing file is not written over without --force"
                (let ((out (scratch-file "edited.scm")))
                  (call-with-output-file out

@@ -4,6 +4,7 @@
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 (define-module (veritas unit commands-spec)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr commands)
   #:use-module (gh-styr config)
   #:use-module (gh-styr github)
@@ -101,6 +102,52 @@
                  (assert-equal #:expect ";; mine\n"
                                #:got (read-file out))))))
 
+(define (recorded-bodies)
+  "Return the bodies the fake `gh' was handed."
+  (let ((path (scratch-file "bodies")))
+    (if (file-exists? path)
+        (read-file path)
+        "")))
+
+;;; SUITES
+
+(define (trunk-declaration)
+  "Return the fixture repository with trunk protected, enforce-admins off.
+
+The live fixture has the check, one review and linear history on, so that one
+switch is the only difference."
+  (car (repos! (repository "jjba23/gh-styr"
+                           #:branches
+                           (list (branch "trunk"
+                                         #:required-checks '("ci/test")
+                                         #:strict-checks? #t
+                                         #:required-reviews 1
+                                         #:dismiss-stale-reviews? #t
+                                         #:enforce-admins? #f
+                                         #:required-linear-history? #t))))))
+
+(define branches-suite
+  (suite "Branch protection in a run"
+         (test "a branch protection that differs is one named change"
+               (let ((changes (repository-plan (trunk-declaration))))
+                 (assert-equal #:expect 1
+                               #:got (length changes))
+                 (assert-equal #:expect (string->symbol
+                                        "branch trunk: enforce-admins?")
+                               #:got (change-key (car changes)))))
+         (test "applying a drifted branch sends one PUT of its protection"
+               (let* ((repository (trunk-declaration))
+                      (changes (repository-plan repository)))
+                 (assert-eq #:expect #t
+                            #:got (apply-repository! repository changes))
+                 (assert-contains #:expect (recorded "calls")
+                  #:got
+                  "--method PUT /repos/jjba23/gh-styr/branches/trunk/protection --input")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"enforce_admins\":false")
+                 (assert-contains #:expect (recorded-bodies)
+                                  #:got "\"contexts\":[\"ci/test\"]")))))
+
 (define filter-suite
   (suite "The repositories a run selects"
          (let ((repos (repos! (defaults #:owner "jjba23")
@@ -124,4 +171,5 @@
     (mkdir SCRATCH))
   (setenv "FAKE_GH_DIR" SCRATCH)
   (gh-program FAKE-GH)
-  (veritas-run plan-suite apply-suite snapshot-suite filter-suite))
+  (veritas-run plan-suite apply-suite snapshot-suite filter-suite
+               branches-suite))

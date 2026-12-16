@@ -24,8 +24,10 @@
 (define-module (gh-styr snapshot)
   #:declarative? #t
   #:use-module (ice-9 format)
+  #:use-module (ice-9 optargs)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
+  #:use-module (gh-styr branches)
   #:use-module (gh-styr settings)
   #:export (captured-settings declaration declaration-text snapshot-text))
 
@@ -53,13 +55,16 @@ LIVE is the answer `GET /repos/OWNER/NAME' gave, and the pairs are the ones
                       (cons (cons (setting-key setting) value) result) result)))
               '() settings))
 
-(define (declaration name live topics)
-  "Return the declaration of NAME: what LIVE reports, then its TOPICS."
+(define* (declaration name live topics #:optional branches)
+  "Return the declaration of NAME: what LIVE reports, its TOPICS, its BRANCHES."
   (cons name
         (append (captured-settings live)
                 (list (cons 'topics
                             (or topics
-                                '()))))))
+                                '())))
+                (if (pair? branches)
+                    (list (cons 'branches branches))
+                    '()))))
 
 ;;; WHAT A DECLARATION BECOMES
 
@@ -73,16 +78,47 @@ list and the symbol an enum decodes to are both written with a quote."
       (format #f "'~s" value)
       (format #f "~s" value)))
 
+(define (branch-form-text branch)
+  "Return BRANCH as a `branch' form, its options each on a line."
+  (string-append (format #f "(branch ~s" (branch-name branch))
+                 (apply string-append
+                        (map (lambda (pair)
+                               (format #f "~%        #:~a ~a"
+                                       (car pair)
+                                       (written (cdr pair))))
+                             (branch-options branch))) ")"))
+
+(define (indent-lines text spaces)
+  "Return TEXT with every line prefixed by SPACES spaces."
+  (string-join (map (lambda (line)
+                      (string-append (make-string spaces #\space) line))
+                    (string-split text #\newline)) "\n"))
+
+(define (branches-text branches)
+  "Return BRANCHES as the `(list ...)' a `#:branches' option carries."
+  (string-append "(list\n"
+                 (string-join (map (lambda (branch)
+                                     (indent-lines (branch-form-text branch)
+                                                   24))
+                                   branches) "\n")
+                 ")"))
+
+(define (option-text pair)
+  "Return one option of a `repository' form, `branches' formatted apart."
+  (if (eq? (car pair)
+           'branches)
+      (format #f "~%            #:branches ~a"
+              (branches-text (cdr pair)))
+      (format #f "~%            #:~a ~a"
+              (car pair)
+              (written (cdr pair)))))
+
 (define (declaration-text declaration)
   "Return the `repository' form for DECLARATION, a `(NAME . SETTINGS)' pair."
   (string-append (format #f "(repository ~s"
                          (car declaration))
                  (apply string-append
-                        (map (lambda (pair)
-                               (format #f "~%            #:~a ~a"
-                                       (car pair)
-                                       (written (cdr pair))))
-                             (cdr declaration))) ")"))
+                        (map option-text (cdr declaration))) ")"))
 
 (define (indented text)
   "Return TEXT with every line indented one space, the way a form in `repos!' sits."
