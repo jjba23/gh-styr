@@ -158,6 +158,17 @@ what they contain rather than by their order."
                                #:got (length branches))
                  (assert-equal #:expect "trunk"
                                #:got (car (car branches)))))
+         (test "a branch a ruleset covers has no protection of its own"
+               ;; The listing says `protected' for a branch a ruleset covers,
+               ;; and its protection endpoint answers 404 -- read as every
+               ;; default, the way an unprotected branch is.
+               (assert-eq #:expect #f
+                          #:got (branch-protection "jjba23/gh-styr"
+                                                   "ruleset-only")))
+         (test "the listing leaves out a branch that only a ruleset protects"
+               (assert-equal #:expect '("trunk")
+                             #:got (map car (protected-branches
+                                             "jjba23/gh-styr"))))
          (test "a protection write names the branch endpoint"
                (put-branch-protection! "jjba23/gh-styr" "release/1.0"
                                        '(("enforce_admins" . #t)))
@@ -204,7 +215,25 @@ what they contain rather than by their order."
                              '(("pr_scan" . "enabled")))
                (assert-contains #:expect (recorded "calls")
                 #:got
-                "--method PATCH /repos/jjba23/gh-styr/code-scanning/ai-scan --input"))))
+                "--method PATCH /repos/jjba23/gh-styr/code-scanning/ai-scan --input"))
+         (test "a repository that cannot report the analysis has no answer to give"
+               ;; An archived or private repository answers 403 where one that
+               ;; has the analysis answers 200: that is a switch that is off,
+               ;; not a run that failed.
+               (assert-eq #:expect #f
+                          #:got (code-scanning-setup "jjba23/archived"))
+               (assert-eq #:expect #f
+                          #:got (ai-scan "jjba23/archived")))
+         (test "a rate limit is not a repository without an answer"
+               (assert-true (raises? (lambda ()
+                                       (code-scanning-setup
+                                        "jjba23/throttled")))))
+         (test "a repository that cannot have rulesets holds none"
+               ;; A private repository on a free plan answers 403 for its
+               ;; rulesets: no rulesets, not a run that failed.
+               (assert-equal #:expect '()
+                             #:got (repository-ruleset-list
+                                    "jjba23/no-rulesets")))))
 
 (define (spec)
   (unless (file-exists? SCRATCH)

@@ -217,23 +217,28 @@ would read as structure, so the branch is encoded before it names an endpoint."
                       parts))))))
 
 (define (branch-protection full-name branch)
-  "Return the protection JSON of BRANCH, or #f when it is not protected.
+  "Return the protection JSON of BRANCH, or #f when it has none of its own.
 
 The branch endpoint says whether anything is protected before the protection
-endpoint is asked: a branch with no protection answers 404 there, and a plan
-should read that as every default rather than as a failure."
+endpoint is asked, and that answer counts a branch a ruleset covers as
+protected too -- while the protection endpoint answers 404 for it, because a
+ruleset is not a classic protection.  Both read as every default, which is
+what a branch form that writes no key means."
   (let* ((encoded (url-encode-segment branch))
          (base (format #f "/repos/~a/branches/~a" full-name encoded))
          (info (gh-json "GET" base)))
     (if (eq? (assoc-ref info "protected") #t)
-        (gh-json "GET" (string-append base "/protection"))
+        (gh-json-or-absent "GET" (string-append base "/protection"))
         #f)))
 
 (define (protected-branches full-name)
   "Return `(NAME . PROTECTION)' pairs for the protected branches of FULL-NAME.
 
 `fetch' writes these as the `branch' forms of a repository, so a snapshot says
-what the forge protects rather than what somebody remembers protecting."
+what the forge protects rather than what somebody remembers protecting.  A
+branch only a ruleset covers has no protection of its own and is left out: a
+`branch' form for it would state a classic protection the forge does not
+hold."
   (let* ((entries (append-map page-entries
                               (json-array
                                (parse-json
@@ -246,14 +251,89 @@ what the forge protects rather than what somebody remembers protecting."
     (filter-map (lambda (entry)
                   (if (eq? (assoc-ref entry "protected") #t)
                       (let* ((name (assoc-ref entry "name"))
-                             (encoded (url-encode-segment name)))
-                        (cons name
-                              (gh-json "GET"
-                                       (format #f
-                                               "/repos/~a/branches/~a/protection"
-                                               full-name encoded))))
+                             (encoded (url-encode-segment name))
+                             (protection
+                              (gh-json-or-absent
+                               "GET"
+                               (format #f
+                                       "/repos/~a/branches/~a/protection"
+                                       full-name encoded))))
+                        (and protection
+                             (cons name protection)))
                       #f))
                 entries)))
+
+;;; A READ THAT MAY FIND NO ANSWER
+
+(define (quiet-argv argv)
+  "Return the argv that runs ARGV with its standard error discarded.
+
+A read that may find no answer would otherwise print GitHub's refusal for every
+archived repository of an account, which is the refusal the plan already
+carries.  The words of ARGV travel as positional parameters: nothing in the
+script is assembled from them."
+  (append (list "sh" "-c" "exec \"$@\" 2>/dev/null" "sh") argv))
+
+(define (api-include-argv method path)
+  "Return the argv a METHOD request of PATH is run with, its status included.
+
+`--include' puts the HTTP status line and the headers in front of the body,
+which is how a read tells a repository that cannot answer from a run that
+failed."
+  (quiet-argv (list (gh-program) "api" "--include" "--method" method path)))
+
+(define (response-split text)
+  "Return `(HEADERS . BODY)' from an `--include' answer TEXT."
+  (let* ((crlf (string-contains text "\r\n\r\n"))
+         (lf (string-contains text "\n\n"))
+         (at (cond
+               ((and crlf
+                     (or (not lf)
+                         (< crlf lf)))
+                (cons crlf 4))
+               (lf (cons lf 2))
+               (else #f))))
+    (if at
+        (cons (substring text 0 (car at))
+              (substring text (+ (car at) (cdr at))))
+        (cons text ""))))
+
+(define (response-status headers)
+  "Return the HTTP status the first line of HEADERS names, or #f."
+  (let* ((line (car (string-split headers #\newline)))
+         (words (string-split line #\space)))
+    (and (>= (length words) 2)
+         (string->number (cadr words)))))
+
+(define (rate-limited? headers)
+  "Return #t when HEADERS report that no request is left this hour."
+  (and (string-contains (string-downcase headers)
+                        "x-ratelimit-remaining: 0")
+       #t))
+
+(define (gh-json-or-absent method path)
+  "Return what a METHOD request of PATH answered, or #f when it has no answer.
+
+A repository that cannot have what is asked about -- archived, private without
+the product, or one the token does not administer -- answers 403 or 404 where a
+repository that has it answers 200, so both are read as \"not reported\" the
+way an unprotected branch reads as every default.  A rate limit answers 403
+too, and raises: that is the run that failed, not the repository that has no
+answer."
+  (let* ((port (apply open-pipe* OPEN_READ
+                      (api-include-argv method path)))
+         (answer (get-string-all port))
+         (parts (response-split answer))
+         (status (response-status (car parts))))
+    (close-pipe port)
+    (cond
+      ((eqv? status 200)
+       (parse-json (cdr parts)))
+      ((and (memv status '(403 404))
+            (not (rate-limited? (car parts))))
+       #f)
+      (else (error (format #f "gh-styr: ~a ~a failed (HTTP ~a)" method path
+                           (or status "?")))))))
 
 ;;; RULESETS AND ANALYSIS
 
@@ -261,27 +341,33 @@ what the forge protects rather than what somebody remembers protecting."
   "Return every ruleset of FULL-NAME, each read in full.
 
 The listing names a ruleset and says it is active; only the ruleset's own
-endpoint carries the rules and the conditions a plan compares."
-  (map (lambda (summary)
-         (gh-json "GET"
-                  (format #f "/repos/~a/rulesets/~a" full-name
-                          (assoc-ref summary "id"))))
-       (json-array (gh-json "GET"
-                            (format #f "/repos/~a/rulesets" full-name)))))
+endpoint carries the rules and the conditions a plan compares.  A repository
+that cannot have rulesets -- a private one on a plan that does not offer them
+-- answers 403 there and holds none."
+  (let ((summaries (gh-json-or-absent
+                    "GET"
+                    (format #f "/repos/~a/rulesets" full-name))))
+    (filter-map (lambda (summary)
+                  (gh-json-or-absent
+                   "GET"
+                   (format #f "/repos/~a/rulesets/~a" full-name
+                            (assoc-ref summary "id"))))
+                (json-array summaries))))
 
 (define (code-scanning-setup full-name)
-  "Return what the code scanning default setup of FULL-NAME is.
+  "Return what the code scanning default setup of FULL-NAME is, or #f.
 
-An answer of `not-configured' is returned as the state it says, not raised:
-the endpoint refuses only when the repository cannot have code scanning at
-all."
-  (gh-json "GET"
-           (format #f "/repos/~a/code-scanning/default-setup" full-name)))
+An answer of `not-configured' is the state it says; `#f' is a repository that
+cannot report one at all, which is a repository whose switch is off."
+  (gh-json-or-absent "GET"
+                     (format #f "/repos/~a/code-scanning/default-setup"
+                              full-name)))
 
 (define (ai-scan full-name)
-  "Return the AI Scan switches of FULL-NAME."
-  (gh-json "GET"
-           (format #f "/repos/~a/code-scanning/ai-scan" full-name)))
+  "Return the AI Scan switches of FULL-NAME, or #f when it reports none."
+  (gh-json-or-absent "GET"
+                     (format #f "/repos/~a/code-scanning/ai-scan"
+                              full-name)))
 
 (define (put-code-scanning-setup! full-name body)
   "Set the code scanning default setup of FULL-NAME to BODY."

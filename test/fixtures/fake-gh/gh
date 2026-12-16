@@ -43,6 +43,44 @@ case " $args " in
         ;;
 esac
 
+# A branch a ruleset covers is listed as protected and has no protection of its
+# own: the endpoint answers 404 "Branch not protected".
+case " $args " in
+    *"/branches/ruleset-only/protection"*)
+        printf 'HTTP/2.0 404 Not Found\r\nx-ratelimit-remaining: 4999\r\n\r\n'
+        printf '{"message": "Branch not protected", "status": "404"}\n'
+        exit 1
+        ;;
+esac
+
+# A repository that cannot report the analysis answers 403, the way an archived
+# or private one does; a rate limit is a 403 too but not the same answer.
+case " $args " in
+    *"/repos/jjba23/archived/code-scanning/"*)
+        printf 'HTTP/2.0 403 Forbidden\r\nx-ratelimit-remaining: 4999\r\n\r\n'
+        printf '{"message": "Code scanning is not enabled for this repository.", "status": "403"}\n'
+        exit 1
+        ;;
+    *"/repos/jjba23/throttled/code-scanning/"*)
+        printf 'HTTP/2.0 403 Forbidden\r\nx-ratelimit-remaining: 0\r\n\r\n'
+        printf '{"message": "API rate limit exceeded", "status": "403"}\n'
+        exit 1
+        ;;
+    *"/repos/jjba23/no-rulesets/rulesets"*)
+        printf 'HTTP/2.0 403 Forbidden\r\nx-ratelimit-remaining: 4999\r\n\r\n'
+        printf '{"message": "Upgrade to GitHub Pro or make this repository public to enable this feature.", "status": "403"}\n'
+        exit 1
+        ;;
+esac
+
+case " $args " in
+    *" --include "*)
+        # A request that asks for the status reads the status line before the
+        # body, which is what a read that may find no answer parses.
+        printf 'HTTP/2.0 200 OK\r\nx-ratelimit-remaining: 4999\r\n\r\n'
+        ;;
+esac
+
 case "$args" in
     *"/user/repos"*)
         # The listing is one page of repositories.  `--paginate --slurp'
