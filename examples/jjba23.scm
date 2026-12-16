@@ -33,7 +33,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("browser" "chrome" "emacs" "firefox" "guile" "guile-scheme" "guix" "lisp" "nix" "rust" "scheme" "web-browser" "webkit" "servo"))
+             #:topics '("browser" "chrome" "emacs" "firefox" "guile" "guile-scheme" "guix" "lisp" "nix" "rust" "scheme" "web-browser" "webkit" "servo")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/araneola"
              #:description "High-performance web crawler and sitemap generator written purely in Lisp (GNU Guile Scheme)"
              #:homepage #f
@@ -56,7 +59,65 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("crawl" "crawler" "gnu" "guile" "lisp" "scheme" "sitemap" "sitemap-generator" "sitemap-xml" "spider" "sxml" "web" "xml"))
+             #:topics '("crawl" "crawler" "gnu" "guile" "lisp" "scheme" "sitemap" "sitemap-generator" "sitemap-xml" "spider" "sxml" "web" "xml")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
+ (repository "jjba23/auga-lens"
+             #:description "AugaLens: a magnifying lens, colour picker, key HUD and volume/brightness OSD for GTK4 Wayland desktops (Rust + GNU Guile Scheme)"
+             #:homepage "https://github.com/jjba23/auga-lens"
+             #:private? #f
+             #:archived? #f
+             #:has-issues? #t
+             #:has-wiki? #f
+             #:has-projects? #f
+             #:has-discussions? #f
+             #:is-template? #f
+             #:allow-forking? #t
+             #:web-commit-signoff-required? #f
+             #:allow-merge-commit? #t
+             #:allow-squash-merge? #t
+             #:allow-rebase-merge? #t
+             #:allow-auto-merge? #f
+             #:allow-update-branch? #f
+             #:delete-branch-on-merge? #f
+             #:squash-merge-commit-title 'commit-or-pr-title
+             #:merge-commit-message 'pr-title
+             #:secret-scanning? #t
+             #:secret-scanning-push-protection? #t
+             #:topics '("color-picker" "gtk4" "guile-scheme" "magnifier" "osd" "rust" "wayland" "wayland-layer-shell" "key-hud")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/azure-rotation-inventory-generator"
              #:description "Inventory of every cloud resource that can expire or needs rotating in Azure / Entra, filtered to your team and requirements"
              #:homepage #f
@@ -79,9 +140,12 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/balkr"
-             #:description "Bálkr — a small, sharp GTK4 layer-shell status bar for Wayland. Configured in Scheme, written in Rust"
+             #:description "Extensible and feature-full GTK4 shell status bar for Wayland, configured in Lisp (Scheme) and powered by Rust"
              #:homepage #f
              #:private? #f
              #:archived? #f
@@ -102,7 +166,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "gtk4" "guile" "hyprland" "labwc" "layer-shell" "linux" "mpris" "niri" "panel" "rust" "scheme" "status-bar" "sway" "system-tray" "wayland" "lisp"))
+             #:topics '("desktop" "gtk4" "guile" "hyprland" "labwc" "layer-shell" "linux" "mpris" "niri" "panel" "rust" "scheme" "status-bar" "sway" "system-tray" "wayland" "lisp")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/bewaking"
              #:description "Authentication, Authorization, Secure Tokens in an expressive way using Lisp (Guile Scheme)"
              #:homepage "https://jointhefreeworld.org/api-docs/bewaking/index.html"
@@ -125,9 +192,41 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("auth" "authentication" "authorization" "cookie" "cookies" "encrypt" "encrypted" "encryption" "encryption-decryption" "encryption-tool" "gnu" "guile" "guile-scheme" "guix" "lisp" "login" "nix" "scheme" "secure" "token"))
+             #:topics '("auth" "authentication" "authorization" "cookie" "cookies" "encrypt" "encrypted" "encryption" "encryption-decryption" "encryption-tool" "gnu" "guile" "guile-scheme" "guix" "lisp" "login" "nix" "scheme" "secure" "token")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/bragi.el"
-             #:description "Docstring and comment enhancement system for Emacs (Javadoc, KDoc, Javascript, Rust, Scheme, Elisp, Python)"
+             #:description "Docstring and comment enhancement system for Emacs (Javadoc, KDoc, Javascript, Rust, Scheme, Elisp, Python, more)"
              #:homepage #f
              #:private? #f
              #:archived? #f
@@ -148,7 +247,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("emacs" "emacs-lisp" "emacs-package" "java" "kotlin" "lisp" "python" "scheme" "rust" "typescript"))
+             #:topics '("emacs" "emacs-lisp" "emacs-package" "java" "kotlin" "lisp" "python" "scheme" "rust" "typescript")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/byggsteg"
              #:description "Home of the lambda pipelines: CI/CD orchestrator written in Guile Scheme - free as in freedom"
              #:homepage "https://byggsteg.jointhefreeworld.org"
@@ -171,7 +273,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("cicd" "continuous-delivery" "continuous-deployment" "continuous-integration" "declarative" "gnu" "gnu-linux" "guile" "guile-scheme" "lambda" "lisp" "pipeline" "scheme" "thunk" "workflow" "artanis"))
+             #:topics '("cicd" "continuous-delivery" "continuous-deployment" "continuous-integration" "declarative" "gnu" "gnu-linux" "guile" "guile-scheme" "lambda" "lisp" "pipeline" "scheme" "thunk" "workflow" "artanis")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/byggsteg-github"
              #:description "Byggsteg <--> GitHub CI/CD integration"
              #:homepage #f
@@ -194,7 +328,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("cicd" "continuous-delivery" "continuous-integration" "github" "github-actions" "self-hosted" "byggsteg" "bash" "docker" "github-actions-workflow" "shell"))
+             #:topics '("cicd" "continuous-delivery" "continuous-integration" "github" "github-actions" "self-hosted" "byggsteg" "bash" "docker" "github-actions-workflow" "shell")
+             #:codeql? #f
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/byggsteg-woodpecker"
              #:description "Byggsteg <--> WoodPecker CI/CD plugins"
              #:homepage #f
@@ -217,7 +383,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("byggsteg" "cicd" "continuous-delivery" "continuous-deployment" "continuous-integration" "lisp" "pipeline" "posix" "shell" "shell-script"))
+             #:topics '("byggsteg" "cicd" "continuous-delivery" "continuous-deployment" "continuous-integration" "lisp" "pipeline" "posix" "shell" "shell-script")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/carvoeiro-water-fun"
              #:description "Boat cave tour rental website for Carvoeiro Water Fun - Benagil, Lagoa, Ferragudo, Carvoeiro"
              #:homepage "https://carvoeirowaterfun.com/"
@@ -240,7 +438,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("algarve" "boat-tours" "guile" "guile-scheme" "i18n" "lisp" "portugal" "scheme" "static-site" "sxml" "tourism" "website" "benagil" "olive-css"))
+             #:topics '("algarve" "boat-tours" "guile" "guile-scheme" "i18n" "lisp" "portugal" "scheme" "static-site" "sxml" "tourism" "website" "benagil" "olive-css")
+             #:codeql? #f
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/cask-and-cons"
              #:description "My work macOS dotfiles powered by Lisp (Guile Scheme)"
              #:homepage #f
@@ -263,30 +493,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("brew" "dotfiles" "guile" "guile-scheme" "lisp" "mac" "macos" "scheme" "zsh"))
- (repository "jjba23/ctms-checker"
-             #:description #f
-             #:homepage #f
-             #:private? #t
-             #:archived? #f
-             #:has-issues? #t
-             #:has-wiki? #f
-             #:has-projects? #t
-             #:has-discussions? #f
-             #:is-template? #f
-             #:allow-forking? #t
-             #:web-commit-signoff-required? #f
-             #:allow-merge-commit? #t
-             #:allow-squash-merge? #t
-             #:allow-rebase-merge? #t
-             #:allow-auto-merge? #f
-             #:allow-update-branch? #f
-             #:delete-branch-on-merge? #f
-             #:squash-merge-commit-title 'commit-or-pr-title
-             #:merge-commit-message 'pr-title
-             #:secret-scanning? #f
-             #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '("brew" "dotfiles" "guile" "guile-scheme" "lisp" "mac" "macos" "scheme" "zsh")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/dagboek.el"
              #:description "Effectively manage and create diary/journal entries in Emacs"
              #:homepage #f
@@ -309,7 +548,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/digital-art-dreams"
              #:description "Digital art that I collected throughout the years"
              #:homepage #f
@@ -332,7 +603,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("art" "artwork" "backgrounds" "cc0" "collection" "creative-commons" "desktop-wallpaper" "digital-art" "images" "wallpapers"))
+             #:topics '("art" "artwork" "backgrounds" "cc0" "collection" "creative-commons" "desktop-wallpaper" "digital-art" "images" "wallpapers")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/free-alacarte"
              #:description "Free monads based on intuitions from the Data types a la Carte paper. Combine functors and make embedded DSLs in Haskell."
              #:homepage #f
@@ -355,7 +658,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/gagn"
              #:description "Useful things, floating on your desktop: sixteen kinds of Wayland widget card in Rust, GTK4 and GNU Guile Scheme, configured by a Scheme file you can read and save."
              #:homepage #f
@@ -378,7 +713,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "gtk4" "guile" "linux" "rust" "scheme" "wayland" "widgets" "desktop-widgets" "gtk" "hyprland" "layer-shell" "linux-desktop" "niri" "sway"))
+             #:topics '("desktop" "gtk4" "guile" "linux" "rust" "scheme" "wayland" "widgets" "desktop-widgets" "gtk" "hyprland" "layer-shell" "linux-desktop" "niri" "sway")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/ggg"
              #:description "Guile Glyph Generator: SVG images, handy useful glyphs, org/markdown badges"
              #:homepage "https://ggg.jointhefreeworld.org"
@@ -401,7 +739,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("badge-generator" "badges" "dsl" "glyphs" "gnu" "guile" "guile-scheme" "guix" "icons" "lisp" "logo" "maak" "png" "scheme" "svg" "svg-generator"))
+             #:topics '("badge-generator" "badges" "dsl" "glyphs" "gnu" "guile" "guile-scheme" "guix" "icons" "lisp" "logo" "maak" "png" "scheme" "svg" "svg-generator")
+             #:codeql? #f
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/gh-styr"
              #:description "Declarative GitHub repository configuration in Lisp (GNU Guile Scheme)"
              #:homepage #f
@@ -424,7 +794,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("configuration" "devops" "github" "guile" "lisp" "scheme"))
+             #:topics '("configuration" "devops" "github" "guile" "lisp" "scheme")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/gna"
              #:description "Gná: standalone notification daemon and notification centre for GTK4 desktops on Wayland. Owns org.freedesktop.Notifications, groups your history, and reads its own Scheme configuration with Guile — no shell or bar required."
              #:homepage #f
@@ -447,7 +820,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("dbus" "freedesktop" "gtk4" "gtk4-layer-shell" "guile" "guix" "layer-shell" "linux" "nix" "notification-centre" "notification-daemon" "notifications" "rust" "scheme" "wayland" "wlroots" "lisp"))
+             #:topics '("dbus" "freedesktop" "gtk4" "gtk4-layer-shell" "guile" "guix" "layer-shell" "linux" "nix" "notification-centre" "notification-daemon" "notifications" "rust" "scheme" "wayland" "wlroots" "lisp")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/guile-dokgen"
              #:description "Generate API documentation for GNU Guile Scheme projects"
              #:homepage "https://jointhefreeworld.org/dokgen"
@@ -470,7 +846,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("api" "docstring" "docstrings" "documentation" "guile" "guile-scheme" "latex" "lisp" "reference" "scheme" "texinfo"))
+             #:topics '("api" "docstring" "docstrings" "documentation" "guile" "guile-scheme" "latex" "lisp" "reference" "scheme" "texinfo")
+             #:codeql? #t
+             #:ai-scan? #f
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/guile-openapi-generator"
              #:description "OpenAPI code and spec generator for Lisp (Guile Scheme)"
              #:homepage #f
@@ -493,7 +901,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("artanis" "controller" "controllers" "generator" "guile" "guile-scheme" "http" "http-client" "http-server" "lisp" "model" "openapi" "openapi-generator" "openapi-spec" "openapi-specification" "openapi3" "openapiclient" "scheme" "view"))
+             #:topics '("artanis" "controller" "controllers" "generator" "guile" "guile-scheme" "http" "http-client" "http-server" "lisp" "model" "openapi" "openapi-generator" "openapi-spec" "openapi-specification" "openapi3" "openapiclient" "scheme" "view")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/guix-jointhefreeworld"
              #:description "guix-jointhefreeworld is a GNU Guix channel: a package collection that Guix can pull"
              #:homepage #f
@@ -516,9 +956,41 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("channel" "channels" "guile" "guile-scheme" "guix" "hash" "jointhefreeworld" "lisp" "package" "reproducibility" "reproducible-builds"))
+             #:topics '("channel" "channels" "guile" "guile-scheme" "guix" "hash" "jointhefreeworld" "lisp" "package" "reproducibility" "reproducible-builds")
+             #:codeql? #t
+             #:ai-scan? #f
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/heill"
-             #:description "Heill — a welcome screen for Wayland desktops: one GTK4 layer-shell card of greeting, links and help, configured in GNU Guile Scheme, and dismissed for good with a checkbox."
+             #:description "Extensible configurable welcome screen for Wayland desktops: one GTK4 layer-shell card of greeting, links and help, configured in GNU Guile Scheme, and dismissed for good with a checkbox."
              #:homepage #f
              #:private? #f
              #:archived? #f
@@ -539,7 +1011,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "first-run" "gtk4" "gtk4-layer-shell" "guile" "guix" "hyprland" "labwc" "layer-shell" "linux" "lisp" "niri" "nix" "onboarding" "rust" "scheme" "sway" "wayland" "welcome-screen"))
+             #:topics '("desktop" "first-run" "gtk4" "gtk4-layer-shell" "guile" "guix" "hyprland" "labwc" "layer-shell" "linux" "lisp" "niri" "nix" "onboarding" "rust" "scheme" "sway" "wayland" "welcome-screen")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/heks-bash"
              #:description "The BASH (Bourne Again Shell) Configuration of the warlock - declarative Lisp, modular integrations to CLI, smart completion"
              #:homepage "bash ble.sh cli completion direnv fzf gnu guile guix lisp scheme shell terminal"
@@ -562,7 +1037,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("bash" "bashrc" "blesh" "cli" "completion" "direnv" "fzf" "gnu" "guile" "guile-scheme" "guix" "lisp" "scheme" "shell" "terminal"))
+             #:topics '("bash" "bashrc" "blesh" "cli" "completion" "direnv" "fzf" "gnu" "guile" "guile-scheme" "guix" "lisp" "scheme" "shell" "terminal")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/heks-emacs"
              #:description "Emacs configuration of the warlock: modular, development setup for many languages, multi-theme setup, useful packages and custom functions, reproducible builds and Elpaca package manager: GNU/Linux + macOS"
              #:homepage #f
@@ -585,7 +1092,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("dev" "developer-tools" "dotfiles" "dotfiles-linux" "dotfiles-macos" "eglot" "elpaca" "emacs" "emacs-configuration" "emacs-customizations" "emacs-lisp" "emacs-package" "gnu" "heks" "language-server" "markdown" "org-mode"))
+             #:topics '("dev" "developer-tools" "dotfiles" "dotfiles-linux" "dotfiles-macos" "eglot" "elpaca" "emacs" "emacs-configuration" "emacs-customizations" "emacs-lisp" "emacs-package" "gnu" "heks" "language-server" "markdown" "org-mode")
+             #:codeql? #t
+             #:ai-scan? #f
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/heks-linux"
              #:description "Warlock's GNU/Linux: modular, reproducible, declarative Lisp (Scheme) | Niri, LabWC, GTK4, Void Linux, Debian ISO and more"
              #:homepage #f
@@ -608,7 +1147,65 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("flatpak" "gnu" "gnu-linux" "gtk4" "guile" "guile-scheme" "guix" "linux" "lisp" "niri" "nix" "opensuse" "scheme" "system" "wayland" "wm" "void" "void-linux" "iso" "debian"))
+             #:topics '("flatpak" "gnu" "gnu-linux" "gtk4" "guile" "guile-scheme" "guix" "linux" "lisp" "niri" "nix" "opensuse" "scheme" "system" "wayland" "wm" "void" "void-linux" "iso" "debian")
+             #:codeql? #t
+             #:ai-scan? #f
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
+ (repository "jjba23/heks-vps"
+             #:description "Minimal Void Linux web-server configuration in Guile Scheme"
+             #:homepage #f
+             #:private? #f
+             #:archived? #f
+             #:has-issues? #t
+             #:has-wiki? #t
+             #:has-projects? #t
+             #:has-discussions? #f
+             #:is-template? #f
+             #:allow-forking? #t
+             #:web-commit-signoff-required? #f
+             #:allow-merge-commit? #t
+             #:allow-squash-merge? #t
+             #:allow-rebase-merge? #t
+             #:allow-auto-merge? #f
+             #:allow-update-branch? #f
+             #:delete-branch-on-merge? #f
+             #:squash-merge-commit-title 'commit-or-pr-title
+             #:merge-commit-message 'pr-title
+             #:secret-scanning? #t
+             #:secret-scanning-push-protection? #t
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/hittir"
              #:description "A searchable GTK4 layer-shell launcher for Wayland sessions: apps, windows, files, clipboard history, SSH, calc and the session menu, in one card configured in GNU Guile Scheme."
              #:homepage #f
@@ -631,7 +1228,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("application-launcher" "clipboard-manager" "desktop" "gtk4" "guile" "guix" "launcher" "layer-shell" "niri" "nix" "rust" "scheme" "wayland" "lisp"))
+             #:topics '("application-launcher" "clipboard-manager" "desktop" "gtk4" "guile" "guix" "launcher" "layer-shell" "niri" "nix" "rust" "scheme" "wayland" "lisp")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/hygguile"
              #:description "Cozy and professional user-interfaces for everyone with the power of Lisp/Scheme"
              #:homepage "https://hygguile.jointhefreeworld.org"
@@ -654,7 +1254,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("components" "css" "guile" "guile-scheme" "lisp" "olivecss" "progressive-enhancement" "scheme" "server-side-rendering" "ssr" "tailwind" "tailwind-css" "ui" "utility-classes" "vanilla"))
+             #:topics '("components" "css" "guile" "guile-scheme" "lisp" "olivecss" "progressive-enhancement" "scheme" "server-side-rendering" "ssr" "tailwind" "tailwind-css" "ui" "utility-classes" "vanilla")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/iter-vitae"
              #:description "Curriculum Generator - Iter Vitae: \"Journey of Life\" - powered by Lisp - resume as code"
              #:homepage "https://jointhefreeworld.org/joe-cv/"
@@ -677,7 +1309,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("cli" "curriculum" "curriculum-vitae" "document" "guile" "guix" "lisp" "olivecss" "resume" "resume-builder" "resume-website" "scheme" "sxml" "vitae"))
+             #:topics '("cli" "curriculum" "curriculum-vitae" "document" "guile" "guix" "lisp" "olivecss" "resume" "resume-builder" "resume-website" "scheme" "sxml" "vitae")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/jjba23"
              #:description #f
              #:homepage #f
@@ -700,9 +1364,41 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '())
+             #:topics '()
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/jointhefreeworld"
-             #:description "jointhefreeworld — free software you own, and the writing around it: the applications, the Guile Scheme toolchain, and the essays, published by their own Emacs Lisp build."
+             #:description "jointhefreeworld — free software you own, and the writing around it: the applications, the Lisp code and Guile Scheme toolchain, and the essays, also a blog"
              #:homepage "https://jointhefreeworld.org"
              #:private? #f
              #:archived? #f
@@ -723,7 +1419,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("blog" "dev" "emacs" "engineer" "guile" "guile-scheme" "hacker" "html" "jointhefreeworld" "lisp" "org" "scheme" "sxml" "tech-radar" "free-software" "static-site"))
+             #:topics '("blog" "dev" "emacs" "engineer" "guile" "guile-scheme" "hacker" "html" "jointhefreeworld" "lisp" "org" "scheme" "sxml" "tech-radar" "free-software" "static-site")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/jointhefreeworld-icons"
              #:description "Hand-drawn object icons for every project in the jointhefreeworld collection, cut from the palette and the discipline of the Tela icon theme"
              #:homepage #f
@@ -746,7 +1474,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("freedesktop" "guile" "icon-set" "icon-theme" "icons" "linux" "lisp" "scheme" "svg" "tela"))
+             #:topics '("freedesktop" "guile" "icon-set" "icon-theme" "icons" "linux" "lisp" "scheme" "svg" "tela")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/kracht"
              #:description "Prelude for Guile Scheme, an opt-in enhancement to the standard library"
              #:homepage #f
@@ -769,7 +1500,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("gnu" "guile" "guile-library" "guile-scheme" "guix" "lisp" "prelude" "scheme"))
+             #:topics '("gnu" "guile" "guile-library" "guile-scheme" "guix" "lisp" "prelude" "scheme")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/kveld"
              #:description "Evening light for your screen: a small night-light daemon for Wayland and X11, configured by its own Scheme file."
              #:homepage #f
@@ -792,7 +1555,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("blue-light-filter" "gamma" "guile" "hyprland" "linux" "night-light" "randr" "rust" "scheme" "sway" "wayland" "x11"))
+             #:topics '("blue-light-filter" "gamma" "guile" "hyprland" "linux" "night-light" "randr" "rust" "scheme" "sway" "wayland" "x11")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/lambdock"
              #:description "Modern, hyper-hackable, desktop dock application (Rust, Lisp, Guile Scheme + GTK4) w/ REPL"
              #:homepage #f
@@ -815,7 +1581,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "dock-widget" "dock-window" "gnu" "gnu-linux" "gtk" "gtk4" "guile" "guile-scheme" "linux" "lisp" "meson" "wayland" "rust" "repl" "x11"))
+             #:topics '("desktop" "dock-widget" "dock-window" "gnu" "gnu-linux" "gtk" "gtk4" "guile" "guile-scheme" "linux" "lisp" "meson" "wayland" "rust" "repl" "x11")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/lenkesamler"
              #:description "Your bookmark manager and sync tool powered by Lisp"
              #:homepage #f
@@ -838,7 +1636,65 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("bookmark-manager" "bookmarks" "browser-bookmarks" "declarative" "guile" "guile-scheme" "guix" "jointhefreeworld" "lisp" "nix" "scheme" "scheme-language"))
+             #:topics '("bookmark-manager" "bookmarks" "browser-bookmarks" "declarative" "guile" "guile-scheme" "guix" "jointhefreeworld" "lisp" "nix" "scheme" "scheme-language")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
+ (repository "jjba23/lighthouse-pager"
+             #:description #f
+             #:homepage #f
+             #:private? #t
+             #:archived? #f
+             #:has-issues? #t
+             #:has-wiki? #f
+             #:has-projects? #t
+             #:has-discussions? #f
+             #:is-template? #f
+             #:allow-forking? #t
+             #:web-commit-signoff-required? #f
+             #:allow-merge-commit? #t
+             #:allow-squash-merge? #t
+             #:allow-rebase-merge? #t
+             #:allow-auto-merge? #f
+             #:allow-update-branch? #f
+             #:delete-branch-on-merge? #f
+             #:squash-merge-commit-title 'commit-or-pr-title
+             #:merge-commit-message 'pr-title
+             #:secret-scanning? #f
+             #:secret-scanning-push-protection? #f
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/loka"
              #:description "A Wayland lock screen and session authenticator in Rust, GTK 4 and GNU Guile Scheme: compositor-enforced, PAM-verified, and it never locks you out."
              #:homepage #f
@@ -861,7 +1717,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "gtk4" "guile" "linux" "lock-screen" "pam" "rust" "scheme" "wayland" "ext-session-lock" "gtk4-layer-shell" "guix" "hyprland" "niri" "nix" "security" "session-lock" "sway"))
+             #:topics '("desktop" "gtk4" "guile" "linux" "lock-screen" "pam" "rust" "scheme" "wayland" "ext-session-lock" "gtk4-layer-shell" "guix" "hyprland" "niri" "nix" "security" "session-lock" "sway")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/lucidplan"
              #:description "Project management that is fast, privacy-first and flexible, free and open and powered by Lisp (Guile Scheme)"
              #:homepage "https://lucidplan.jointhefreeworld.org"
@@ -884,7 +1743,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("guile" "guix" "jira" "lisp" "management" "olivecss" "project" "project-management" "scheme" "scrum" "scrum-agile"))
+             #:topics '("guile" "guix" "jira" "lisp" "management" "olivecss" "project" "project-management" "scheme" "scrum" "scrum-agile")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/maak"
              #:description "The infinitely extensible command runner, control plane and project automator with Lisp (GNU Guile Scheme)"
              #:homepage #f
@@ -907,7 +1798,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("c" "cli" "command-line" "gnu" "gnu-linux" "guile" "guile-scheme" "guix" "just" "lisp" "macos" "make" "makefile" "nix" "pkg-config" "scheme" "scheme-language" "task" "build"))
+             #:topics '("c" "cli" "command-line" "gnu" "gnu-linux" "guile" "guile-scheme" "guix" "just" "lisp" "macos" "make" "makefile" "nix" "pkg-config" "scheme" "scheme-language" "task" "build")
+             #:codeql? #f
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/maak.el"
              #:description "Maak integration for Emacs - the Lisp command runner"
              #:homepage #f
@@ -930,7 +1853,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("build-system" "build-tool" "emacs" "emacs-lisp" "emacs-package" "guile" "guile-scheme" "lisp" "maak" "scheme" "task-runner"))
+             #:topics '("build-system" "build-tool" "emacs" "emacs-lisp" "emacs-package" "guile" "guile-scheme" "lisp" "maak" "scheme" "task-runner")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/mimir"
              #:description "[WIP] Browsable Atlas for directory of projects: architecture, dependencies, domain language, diagrams, glossary and videos."
              #:homepage #f
@@ -953,7 +1908,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("architecture" "atlas" "cli" "code-analysis" "codebase-visualization" "developer-tools" "diagrams" "documentation" "mermaid" "project-documentation" "rust" "static-analysis"))
+             #:topics '("architecture" "atlas" "cli" "code-analysis" "codebase-visualization" "developer-tools" "diagrams" "documentation" "mermaid" "project-documentation" "rust" "static-analysis")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/modusregel"
              #:description "Clean and beautiful mode line for Emacs, with customization and performance in mind."
              #:homepage #f
@@ -976,7 +1934,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("emacs" "emacs-lisp" "emacs-package" "modeline" "eglot" "flymake" "mode-line" "tree-sitter" "tui"))
+             #:topics '("emacs" "emacs-lisp" "emacs-package" "modeline" "eglot" "flymake" "mode-line" "tree-sitter" "tui")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/mutastructura"
              #:description "Schema and Database Migrations in raw SQL (SQLite, Postgres, MySQL) powered by Lisp"
              #:homepage #f
@@ -999,7 +1989,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("gnu" "guile" "guile-scheme" "guix" "lisp" "mysql" "postgres" "postgresql" "scheme" "sql" "sqlite"))
+             #:topics '("gnu" "guile" "guile-scheme" "guix" "lisp" "mysql" "postgres" "postgresql" "scheme" "sql" "sqlite")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/nix-jointhefreeworld"
              #:description "nix-jointhefreeworld is a Nix flake & channel: a package collection that Nix can pull"
              #:homepage #f
@@ -1022,7 +2044,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("channel" "channels" "jointhefreeworld" "nix" "nix-flake" "nixos" "nixpkgs" "package" "reproducibility" "reproducible-builds"))
+             #:topics '("channel" "channels" "jointhefreeworld" "nix" "nix-flake" "nixos" "nixpkgs" "package" "reproducibility" "reproducible-builds")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/nixpkgs"
              #:description "Nix Packages collection & NixOS"
              #:homepage #f
@@ -1045,7 +2099,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/olive-css"
              #:description "Utility-class vanilla CSS framework inspired by Tailwind syntax, easy to learn and hack, written in Lisp (Guile Scheme)"
              #:homepage "css declarative gnu guile lisp scheme tailwind tree-shake utility-classes vanilla"
@@ -1068,7 +2125,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("css" "css-framework" "css3" "declarative" "declarative-ui" "gnu" "guile" "guile-scheme" "lisp" "scheme" "tailwind" "tailwindcss" "tailwindui" "treeshaking" "utility-classes" "vanilla" "vanilla-css"))
+             #:topics '("css" "css-framework" "css3" "declarative" "declarative-ui" "gnu" "guile" "guile-scheme" "lisp" "scheme" "tailwind" "tailwindcss" "tailwindui" "treeshaking" "utility-classes" "vanilla" "vanilla-css")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/openapi-generator"
              #:description "OpenAPI Generator allows generation of API client libraries (SDK generation), server stubs, documentation and configuration automatically given an OpenAPI Spec (v2, v3)"
              #:homepage "https://openapi-generator.tech"
@@ -1091,7 +2180,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/orgwebalchemy"
              #:description "Parse and convert Org mode markup to HTML + Markdown, w/ Lisp (Guile Scheme)"
              #:homepage #f
@@ -1114,7 +2206,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("gnu" "guile" "guile-scheme" "guix" "html" "lisp" "markdown" "markup" "org" "org-mode" "parser" "peg" "scheme" "static-site-generator" "sxml"))
+             #:topics '("gnu" "guile" "guile-scheme" "guix" "html" "lisp" "markdown" "markup" "org" "org-mode" "parser" "peg" "scheme" "static-site-generator" "sxml")
+             #:codeql? #t
+             #:ai-scan? #f
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/orpheus.el"
              #:description "orpheus.el - the Emacs music player"
              #:homepage #f
@@ -1137,7 +2261,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("emacs" "emacs-lisp" "emacs-packages" "mpd" "mpd-client" "music" "music-player" "playlist" "spotify" "ssh"))
+             #:topics '("emacs" "emacs-lisp" "emacs-packages" "mpd" "mpd-client" "music" "music-player" "playlist" "spotify" "ssh")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/pingwing"
              #:description "Notification and E-Mail service"
              #:homepage #f
@@ -1160,7 +2287,65 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("api" "api-rest" "email" "guile" "guile-scheme" "guix" "lisp" "notification" "notification-service" "scheme" "smtp" "smtp-mail"))
+             #:topics '("api" "api-rest" "email" "guile" "guile-scheme" "guix" "lisp" "notification" "notification-service" "scheme" "smtp" "smtp-mail")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
+ (repository "jjba23/praeco"
+             #:description #f
+             #:homepage #f
+             #:private? #t
+             #:archived? #f
+             #:has-issues? #t
+             #:has-wiki? #f
+             #:has-projects? #t
+             #:has-discussions? #f
+             #:is-template? #f
+             #:allow-forking? #t
+             #:web-commit-signoff-required? #f
+             #:allow-merge-commit? #f
+             #:allow-squash-merge? #t
+             #:allow-rebase-merge? #f
+             #:allow-auto-merge? #f
+             #:allow-update-branch? #f
+             #:delete-branch-on-merge? #f
+             #:squash-merge-commit-title 'commit-or-pr-title
+             #:merge-commit-message 'pr-title
+             #:secret-scanning? #f
+             #:secret-scanning-push-protection? #f
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/private-notes"
              #:description "My private notes and knowledge base"
              #:homepage #f
@@ -1183,7 +2368,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("knowledge-base" "notes" "org-mode" "personal" "personal-notes" "pkm" "second-brain"))
+             #:topics '("knowledge-base" "notes" "org-mode" "personal" "personal-notes" "pkm" "second-brain")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/scriba"
              #:description "A Lisp structured logging library with flexibility, performance and configuration in mind, powered by Guile Scheme."
              #:homepage "guile guix library lisp log logging observability scheme structured"
@@ -1206,7 +2394,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("guile" "guile-scheme" "guix" "library" "lisp" "log" "logging" "logs" "observability" "scheme" "structure" "structured-logging"))
+             #:topics '("guile" "guile-scheme" "guix" "library" "lisp" "log" "logging" "logs" "observability" "scheme" "structure" "structured-logging")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/sift"
              #:description "Lisp, Scheme, Racket and Emacs Lisp formatter, linter and LSP (language server)"
              #:homepage "https://jointhefreeworld.org/sift/"
@@ -1229,7 +2449,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("common-lisp" "emacs" "emacs-lisp" "emacs-package" "formatter" "formatting" "gnu" "guile" "language-server" "lint" "linter" "lisp" "lisp-dialect" "lisp-language" "lsp" "lsp-server" "sbcl" "scheme" "sift" "racket"))
+             #:topics '("common-lisp" "emacs" "emacs-lisp" "emacs-package" "formatter" "formatting" "gnu" "guile" "language-server" "lint" "linter" "lisp" "lisp-dialect" "lisp-language" "lsp" "lsp-server" "sbcl" "scheme" "sift" "racket")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/skapa"
              #:description "Project scaffolding and templating tool with the power of Lisp. Quick-start projects from templates."
              #:homepage #f
@@ -1252,9 +2504,41 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("cli" "gnu" "guile" "guile-scheme" "guix" "lisp" "maak" "project-generator" "scaffolding" "scheme" "template-engine" "templating"))
+             #:topics '("cli" "gnu" "guile" "guile-scheme" "guix" "lisp" "maak" "project-generator" "scaffolding" "scheme" "template-engine" "templating")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/skyla"
-             #:description "Skýla — a standalone wallpaper engine for GTK4 Wayland desktops: one layer-shell surface per output, image and video wallpapers, crossfades, hotplug, configured by its own Scheme file."
+             #:description "Standalone wallpaper engine in GTK4 Wayland desktops: one layer-shell surface per output, image and video wallpapers, crossfades, hotplug, configured by its own Lisp (Scheme) file, powered by Rust"
              #:homepage #f
              #:private? #f
              #:archived? #f
@@ -1275,7 +2559,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("desktop" "gtk4" "guile" "hyprland" "layer-shell" "linux" "niri" "rust" "scheme" "sway" "wallpaper" "wallpaper-engine" "wayland" "wayland-compositor" "lisp"))
+             #:topics '("desktop" "gtk4" "guile" "hyprland" "layer-shell" "linux" "niri" "rust" "scheme" "sway" "wallpaper" "wallpaper-engine" "wayland" "wayland-compositor" "lisp")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/static-assets"
              #:description "static assets and images to be used for different projects"
              #:homepage #f
@@ -1298,7 +2585,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("assets" "fonts" "images" "resources" "self-hosted" "static-assets" "typography" "webfonts"))
+             #:topics '("assets" "fonts" "images" "resources" "self-hosted" "static-assets" "typography" "webfonts")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/symbanta"
              #:description "Web analytics API: privacy-friendly, free, and open-source software"
              #:homepage "https://symbanta.jointhefreeworld.org"
@@ -1321,7 +2611,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("analytics" "api" "backend" "kotlin" "maven" "openapi" "postgresql" "rest" "rest-api" "spring" "spring-boot" "telemetry" "web" "fabrikt" "jpa" "jpa-hibernate"))
+             #:topics '("analytics" "api" "backend" "kotlin" "maven" "openapi" "postgresql" "rest" "rest-api" "spring" "spring-boot" "telemetry" "web" "fabrikt" "jpa" "jpa-hibernate")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/symbanta-dashboard"
              #:description "Web analytics dashboard: privacy-friendly, free, and open-source software"
              #:homepage "https://symbanta.jointhefreeworld.org"
@@ -1344,7 +2666,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("analytics" "dashboard" "openapi" "orval" "react" "rest" "rest-api" "tailwindcss" "tanstack-query" "telemetry" "typescript" "web"))
+             #:topics '("analytics" "dashboard" "openapi" "orval" "react" "rest" "rest-api" "tailwindcss" "tanstack-query" "telemetry" "typescript" "web")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/tekengrootte.el"
              #:description "Proportionally sized face sizes for Emacs"
              #:homepage "declarative emacs face font package user-interface"
@@ -1367,7 +2721,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("declarative" "emacs" "emacs-lisp" "emacs-package" "emacs-packages" "face" "font" "fonts" "user-interface"))
+             #:topics '("declarative" "emacs" "emacs-lisp" "emacs-package" "emacs-packages" "face" "font" "fonts" "user-interface")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/torikomi"
              #:description "sink (download) files from a remote URL into a directory on your server easily (UI / libcurl / Lisp - GNU Guile Scheme)"
              #:homepage #f
@@ -1390,7 +2776,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("curl" "download" "downloader" "form" "gnu" "guile" "guile-scheme" "libcurl" "lisp" "scheme" "server" "sxml" "artanis"))
+             #:topics '("curl" "download" "downloader" "form" "gnu" "guile" "guile-scheme" "libcurl" "lisp" "scheme" "server" "sxml" "artanis")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/veritas"
              #:description "Unit, Integration and Black Box testing framework powered by Lisp (Guile Scheme)"
              #:homepage #f
@@ -1413,7 +2831,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("assert" "blackbox" "cli" "container" "coverage" "coverage-report" "framework" "guile" "guile-scheme" "guix" "integration" "library" "lisp" "mock" "test" "testing" "unit-test"))
+             #:topics '("assert" "blackbox" "cli" "container" "coverage" "coverage-report" "framework" "guile" "guile-scheme" "guix" "integration" "library" "lisp" "mock" "test" "testing" "unit-test")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/veritas.el"
              #:description "Emacs integration for Veritas Lisp test framework (Guile Scheme)"
              #:homepage #f
@@ -1436,7 +2886,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("assert" "emacs" "emacs-lisp" "emacs-packages" "guile" "guile-scheme" "integration" "integration-testing" "lisp" "scheme" "test" "testing" "testing-library" "testing-tools" "unit-testing" "veritas"))
+             #:topics '("assert" "emacs" "emacs-lisp" "emacs-packages" "guile" "guile-scheme" "integration" "integration-testing" "lisp" "scheme" "test" "testing" "testing-library" "testing-tools" "unit-testing" "veritas")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/vindauga"
              #:description "A display configuration studio for Wayland desktops, in Rust and GNU Guile Scheme"
              #:homepage #f
@@ -1459,7 +2941,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("display" "gtk4" "guile" "labwc" "monitor" "niri" "rust" "sway" "wayland" "wlr-output-management"))
+             #:topics '("display" "gtk4" "guile" "labwc" "monitor" "niri" "rust" "sway" "wayland" "wlr-output-management")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t)
  (repository "jjba23/welkomscherm.el"
              #:description "Small, calm, extensible welcome screen / dashboard for Emacs"
              #:homepage #f
@@ -1482,7 +2967,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("dashboard" "emacs" "emacs-lisp" "emacs-package" "gnu" "lisp" "welcome" "welcome-page"))
+             #:topics '("dashboard" "emacs" "emacs-lisp" "emacs-package" "gnu" "lisp" "welcome" "welcome-page")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/whelk"
              #:description "[WIP] Wayland shell powered by declarative Lisp configuration and interactive REPL (GTK 4 / Rust / Lisp / GNU Guile Scheme)"
              #:homepage #f
@@ -1505,7 +3022,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #f
-             #:topics '("gnu" "gnu-linux" "gtk" "gtk4" "guile" "guile-scheme" "lisp" "scheme" "rust" "repl" "shell" "wayland" "x11"))
+             #:topics '("gnu" "gnu-linux" "gtk" "gtk4" "guile" "guile-scheme" "lisp" "scheme" "rust" "repl" "shell" "wayland" "x11")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/wikimusic"
              #:description "Musical knowledge encyclopaedia and content management system (CMS) powered by Lisp"
              #:homepage "https://wikimusic.jointhefreeworld.org"
@@ -1528,7 +3077,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("gnu" "guile" "guitar" "guitar-chords" "guitar-tabs" "guix" "lisp" "music" "olivecss" "scheme" "sheet-music" "sxml" "mutastructura"))
+             #:topics '("gnu" "guile" "guitar" "guitar-chords" "guitar-tabs" "guix" "lisp" "music" "olivecss" "scheme" "sheet-music" "sxml" "mutastructura")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/wip-site"
              #:description "Simplest minimalistic vanilla HTML & CSS website for pages under construction or maintenance - no external dependencies"
              #:homepage "https://wip-site.jointhefreeworld.org/"
@@ -1551,7 +3132,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("accessible" "css" "dark-mode" "html" "maintenance-page" "minimal" "no-javascript" "single-page" "status-page" "template" "under-construction" "vanilla-css"))
+             #:topics '("accessible" "css" "dark-mode" "html" "maintenance-page" "minimal" "no-javascript" "single-page" "status-page" "template" "under-construction" "vanilla-css")
+             #:codeql? #f
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/wolk-jjba"
              #:description "A Lisp machine for the 21st century, a server and my own cloud"
              #:homepage #f
@@ -1574,7 +3187,39 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #t
-             #:topics '("ci" "gnu-guix" "grafana" "guile" "guile-scheme" "guix" "guix-system" "homelab" "infrastructure-as-code" "linux" "lisp" "loki" "nginx" "observability" "personal-cloud" "postgresql" "prometheus" "scheme" "self-hosting"))
+             #:topics '("ci" "gnu-guix" "grafana" "guile" "guile-scheme" "guix" "guix-system" "homelab" "infrastructure-as-code" "linux" "lisp" "loki" "nginx" "observability" "personal-cloud" "postgresql" "prometheus" "scheme" "self-hosting")
+             #:codeql? #t
+             #:ai-scan? #t
+             #:ai-repository-scan? #t
+             #:rulesets (list
+                         (ruleset "branch-ruleset"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward)
+                                        (ruleset-rule 'required-linear-history)
+                                        (ruleset-rule 'required-signatures)
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 1
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #t
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #t
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(squash rebase)
+                                          #:required-reviewers #())
+                                        (ruleset-rule 'copilot-code-review
+                                          #:review-on-push? #f
+                                          #:review-draft-pull-requests? #f)
+                                        (ruleset-rule 'code-scanning
+                                          #:tools (list (code-scanning-tool "CodeQL" #:security-alerts-threshold 'high-or-higher #:alerts-threshold 'errors)))
+                                        (ruleset-rule 'code-quality
+                                          #:severity 'errors))
+                           #:bypass-actors (list
+                                                (bypass-actor 'repository-role 5 #:mode 'always)))))
  (repository "jjba23/wolkenschloss"
              #:description #f
              #:homepage #f
@@ -1597,7 +3242,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("cli" "cloud" "dns" "gnu" "guile" "guile-scheme" "guix" "hetzner" "hetzner-cloud" "infrastructure-as-code" "json" "lisp" "maak" "rest-api" "scheme"))
+             #:topics '("cli" "cloud" "dns" "gnu" "guile" "guile-scheme" "guix" "hetzner" "hetzner-cloud" "infrastructure-as-code" "json" "lisp" "maak" "rest-api" "scheme")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23/zzspec"
              #:description "ZIO test support lib with containers: PostgreSQL, Kafka, Azure and more [ARCHIVED]"
              #:homepage #f
@@ -1620,7 +3268,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #t
              #:secret-scanning-push-protection? #f
-             #:topics '("integration" "sbt" "scala" "test" "testcontainers" "testing" "unit-test" "zio"))
+             #:topics '("integration" "sbt" "scala" "test" "testcontainers" "testing" "unit-test" "zio")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/cloud-infra"
              #:description "My Nix + Terraform configurations and setup for the cloud infrastructure of my personal projects."
              #:homepage #f
@@ -1643,7 +3294,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/consceal"
              #:description "Easily manage and deploy secrets with the power of Lisp (Guile Scheme)"
              #:homepage #f
@@ -1666,7 +3320,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-antikythera"
              #:description "[ARCHIVED] Mechanisms for advanced automation and reproducible setups - Primitive Nix-like automation for other systems"
              #:homepage #f
@@ -1689,7 +3346,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-aoc-2025"
              #:description "[ARCHIVED] [INCOMPLETE] Advent of Code - 2025 - Scheme (Guile)"
              #:homepage #f
@@ -1712,7 +3372,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-curry-de"
              #:description "[ARCHIVED] Haskell-based, GTK-powered, Customizable Desktop Environment"
              #:homepage #f
@@ -1735,7 +3398,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-darwin-dotfiles"
              #:description "[ARCHIVED] My configurations and dotfiles for macOS and related software"
              #:homepage #f
@@ -1758,7 +3424,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-deemorc"
              #:description "[ARCHIVED] Deployment-oriented Extensible Exquisite Management Orchestration Release Control"
              #:homepage #f
@@ -1781,7 +3450,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-demand-aas-spa"
              #:description "[ARCHIVED] Helping visual interface aimed at making your life easier when working with demand-aas and the healthcare request tree."
              #:homepage #f
@@ -1804,7 +3476,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-dieren-adoptie-api"
              #:description "[ARCHIVED] RESTful API written in Scala, using ZIO, ZIO HTTP and MongoDB as storage engine."
              #:homepage #f
@@ -1827,7 +3502,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-dieren-adoptie-frontend"
              #:description "[ARCHIVED] Scala.js frontend displaying animal for adoption in the Netherlands "
              #:homepage #f
@@ -1850,7 +3528,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-dieren-adoptie-scraper"
              #:description "[ARCHIVED] Scraper that gathers animal data from adoption websites in the Netherlands"
              #:homepage #f
@@ -1873,7 +3554,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-dmtscala"
              #:description "[ARCHIVED] Parse and translate Scala data models into several programming languages (Typescript, Python, Haskell, ...)"
              #:homepage #f
@@ -1896,7 +3580,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("ast" "data" "haskell" "model" "parse" "scala" "typescript"))
+             #:topics '("ast" "data" "haskell" "model" "parse" "scala" "typescript")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-donderwolk"
              #:description "[ARCHIVED] Enhancement, automation, management and extension layer on top of vanilla Debian"
              #:homepage #f
@@ -1919,7 +3606,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-flutter-wikimusic-ui"
              #:description "[ARCHIVED] Flutter frontend for WikiMusic, invite-only knowledge sharing of music community."
              #:homepage #f
@@ -1942,7 +3632,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-gin-warehouse"
              #:description "[ARCHIVED] Simple proof-of-concept warehouse management system in Go"
              #:homepage #f
@@ -1965,7 +3658,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-git-autosync"
              #:description "[ARCHIVED] Haskell tool that will keep git repositories up to date with your remotes, in a very customizable fashion, with YAML config"
              #:homepage #f
@@ -1988,7 +3684,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-godmt"
              #:description "[ARCHIVED] Parse Go files into an AST, translate it to several programming languages."
              #:homepage #f
@@ -2011,7 +3710,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-gohooks"
              #:description "[ARCHIVED] GoHooks make it easy to send and consume secured web-hooks from a Go application"
              #:homepage #f
@@ -2034,7 +3736,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-goscope"
              #:description "[ARCHIVED] Watch incoming requests, outgoing responses and logs from your Go Gin Gonic application."
              #:homepage #f
@@ -2057,7 +3762,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-guile-show-hub"
              #:description "[ARCHIVED] Showcase Guile packages to promote the Guile Scheme ecosystem"
              #:homepage #f
@@ -2080,7 +3788,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-haskell-rank"
              #:description "[ARCHIVED] Solving Leetcode, Hacker Rank problems and more in a structured, reproducible way, with Haskell and Nix"
              #:homepage #f
@@ -2103,7 +3814,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-heks-flakes"
              #:description "[ARCHIVED] The witches' Nix flakes"
              #:homepage #f
@@ -2126,7 +3840,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-honeybadger"
              #:description "[ARCHIVED] Create nice badges for your projects and websites, with Scala"
              #:homepage #f
@@ -2149,7 +3866,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-hsresumebuilder"
              #:description "[ARCHIVED] Haskell CLI tool to build a nice resume (CV) from a configurable TOML description file"
              #:homepage #f
@@ -2172,7 +3892,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-image-magic-api"
              #:description "[ARCHIVED] Scala ZIO REST API for image manipulation, conversion and management in the cloud"
              #:homepage #f
@@ -2195,7 +3918,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-inkaartbrenger"
              #:description "[ARCHIVED] Web crawling Sitemap generator written in Kotlin"
              #:homepage #f
@@ -2218,7 +3944,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-inkaartbrenger-rs"
              #:description "[ARCHIVED] Web crawling Sitemap generator written in Rust"
              #:homepage #f
@@ -2241,7 +3970,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("crawler" "rust" "sitemap" "webcrawler"))
+             #:topics '("crawler" "rust" "sitemap" "webcrawler")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-javafx-nederlands-leraar"
              #:description "[ARCHIVED] Simple proof-of-concept language learning software in JavaFX"
              #:homepage #f
@@ -2264,7 +3996,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-jdb-api"
              #:description "[ARCHIVED] "
              #:homepage #f
@@ -2287,7 +4022,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-jdb-docs"
              #:description "[ARCHIVED] "
              #:homepage #f
@@ -2310,7 +4048,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-jjba-haskell-blog"
              #:description "[ARCHIVED] My personal website, technical documentation for projects, and more. "
              #:homepage #f
@@ -2333,7 +4074,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("blog" "emacs" "haskell" "org" "server-side-rendering" "tailwindcss" "tech"))
+             #:topics '("blog" "emacs" "haskell" "org" "server-side-rendering" "tailwindcss" "tech")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-keuringsdienst"
              #:description "[ARCHIVED] Data validation in Haskell that is composable, made easy and clean."
              #:homepage #f
@@ -2356,7 +4100,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-metainfog"
              #:description "[ARCHIVED] Get help about a system's key bindings"
              #:homepage #f
@@ -2379,7 +4126,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-neppe-gesprek"
              #:description "[ARCHIVED] Stage film/television scenes where chat software is being used."
              #:homepage #f
@@ -2402,7 +4152,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-nix-dotfiles"
              #:description "[ARCHIVED] My configurations and dotfiles for Nix, Emacs, GNU/Linux and software I use"
              #:homepage #f
@@ -2425,7 +4178,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("dotfiles" "emacs" "gnu" "linux" "lisp" "nix" "nixos" "rice" "zsh"))
+             #:topics '("dotfiles" "emacs" "gnu" "linux" "lisp" "nix" "nixos" "rice" "zsh")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-nix-dotfiles-ec2"
              #:description "[ARCHIVED] My configurations and dotfiles for GNU/Linux on AWS EC2 and related software"
              #:homepage #f
@@ -2448,7 +4204,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-oculuslambda"
              #:description "[ARCHIVED] [WIP] the eye into the system's functioning - monitoring, dashboard, alerting in Lisp (Guile Scheme)"
              #:homepage #f
@@ -2471,7 +4230,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-opensuse-tumbleweed-joe-spin"
              #:description "[ARCHIVED] Quasi-reproducible openSUSE Tumbleweed setup with XMonad + XFCE"
              #:homepage #f
@@ -2494,7 +4256,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-piet-pompoen"
              #:description "[ARCHIVED] cooking recipe ideas and shopping lists pre computed for you + scraper"
              #:homepage #f
@@ -2517,7 +4282,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-pokedex-java"
              #:description "[ARCHIVED] Pokedex implementation with Java Spring Boot and Thymeleaf HTML templates"
              #:homepage #f
@@ -2540,7 +4308,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-pompprijzen-scala"
              #:description "[ARCHIVED] Extract conclusions and make visualizations based on historical fuel price data in the Netherlands"
              #:homepage #f
@@ -2563,7 +4334,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-pop-server"
              #:description "[ARCHIVED] a mock/puppet server at your command"
              #:homepage #f
@@ -2586,7 +4360,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("mock" "rust" "server" "test"))
+             #:topics '("mock" "rust" "server" "test")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-pop-test"
              #:description "your test orchestration master of puppets"
              #:homepage #f
@@ -2609,7 +4386,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("containers" "dsl" "e2e" "http" "jql" "kafka" "keycloak" "postgres" "rust" "sqlite" "test"))
+             #:topics '("containers" "dsl" "e2e" "http" "jql" "kafka" "keycloak" "postgres" "rust" "sqlite" "test")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-pop-test-guile-bindings"
              #:description "[ARCHIVED] bindings to define pop-test scenarios from the comfort of Lisp (Guile Scheme)"
              #:homepage #f
@@ -2632,7 +4412,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-poppenspeler"
              #:description "[ARCHIVED] Your End-to-End Orchestration Master"
              #:homepage #f
@@ -2655,7 +4438,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-rc-huidkliniek"
              #:description "[ARCHIVED] Former skin care website powered by Lisp (Guile Scheme)"
              #:homepage #f
@@ -2678,7 +4464,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-rephs"
              #:description "[ARCHIVED] Real Estate Publishing Help System - generate attractive websites for your real estate / business"
              #:homepage #f
@@ -2701,7 +4490,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-rostob"
              #:description "[ARCHIVED] Rosetta Stone of Benchmarks / Big-O / Algorithms"
              #:homepage #f
@@ -2724,7 +4516,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-sakerhet"
              #:description "[ARCHIVED] Helpful abstractions to ease the creation of integration tests in Go"
              #:homepage #f
@@ -2747,7 +4542,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-scala-rank"
              #:description "[ARCHIVED] Solving RockTheJVM, Leetcode, Hacker Rank problems and more, in a structured, reproducible way, with Nix and Scala, ZIO, Scala CLI"
              #:homepage #f
@@ -2770,7 +4568,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-sitemap-gonerator"
              #:description "[ARCHIVED] Effective crawler in Go that generates a sitemap for websites."
              #:homepage #f
@@ -2793,7 +4594,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-spring-warehouse"
              #:description "[ARCHIVED] Java Spring Boot REST API that has the purpose of managing products and articles in your warehouse."
              #:homepage #f
@@ -2816,7 +4620,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-sss"
              #:description "[ARCHIVED] Supreme Sexp System - SSS - a Lisp machine adventure"
              #:homepage #f
@@ -2839,7 +4646,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-sss-help-center-gtk"
              #:description "[ARCHIVED] Help screen for SSS (Supreme Sexp System) using GTK4 and LibAdwaita"
              #:homepage #f
@@ -2862,7 +4672,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-stinkyscala"
              #:description "[ARCHIVED] the pickiest Scala linter"
              #:homepage #f
@@ -2885,7 +4698,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-svelte-wikimusic"
              #:description "[ARCHIVED] Svelte frontend for WikiMusic, invite-only knowledge sharing of music community. "
              #:homepage #f
@@ -2908,7 +4724,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-tablatura"
              #:description "[ARCHIVED] CMS for string instrument tabs, made with Haskell and Yesod"
              #:homepage #f
@@ -2931,7 +4750,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-web-welkomscherm"
              #:description "[ARCHIVED] My browser dashboard"
              #:homepage #f
@@ -2954,7 +4776,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-websocket-mock-py-chat"
              #:description "[ARCHIVED] "
              #:homepage #f
@@ -2977,7 +4802,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-wikimusic-api"
              #:description "[ARCHIVED] Haskell REST API for WikiMusic, invite-only knowledge sharing of music community. Visit at wikimusic.jointhefreeworld.org "
              #:homepage #f
@@ -3000,7 +4828,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("api" "free" "haskell" "music" "rest" "servant" "sqlite"))
+             #:topics '("api" "free" "haskell" "music" "rest" "servant" "sqlite")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-wikimusic-api-spec"
              #:description "[ARCHIVED] The API specification for WikiMusic's backend."
              #:homepage #f
@@ -3023,7 +4854,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-wikimusic-model-hs"
              #:description "[ARCHIVED] Shared data models for WikiMusic, in Haskell, used in the backend and frontend. "
              #:homepage #f
@@ -3046,7 +4880,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-wikimusic-ssr"
              #:description "[ARCHIVED] Haskell SSR frontend for WikiMusic, invite-only knowledge sharing of music community. Visit at https://wikimusic.jointhefreeworld.org "
              #:homepage #f
@@ -3069,7 +4906,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-yak"
              #:description "[ARCHIVED] Create code projects based on pre-made templates, declaratively configured"
              #:homepage #f
@@ -3092,7 +4932,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-yggdrasil-schema"
              #:description "[ARCHIVED] Yggdrasil - Schema migrations made easy, in Haskell"
              #:homepage #f
@@ -3115,7 +4958,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("database" "haskell" "library" "migration" "schema" "sqlite"))
+             #:topics '("database" "haskell" "library" "migration" "schema" "sqlite")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "jjba23-project-graveyard/legacy-zipcoder"
              #:description "[ARCHIVED] Powerful zip-code validation in a handy CLI tool made with Haskell"
              #:homepage #f
@@ -3138,7 +4984,10 @@
              #:merge-commit-message 'pr-title
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '())
+             #:topics '()
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f)
  (repository "NixOS/nixpkgs"
              #:description "Nix Packages collection & NixOS"
              #:homepage #f
@@ -3159,4 +5008,111 @@
              #:delete-branch-on-merge? #f
              #:secret-scanning? #f
              #:secret-scanning-push-protection? #f
-             #:topics '("nixpkgs" "nix" "nixos" "linux" "hacktoberfest")))
+             #:topics '("nixpkgs" "nix" "nixos" "linux" "hacktoberfest")
+             #:codeql? #f
+             #:ai-scan? #f
+             #:ai-repository-scan? #f
+             #:rulesets (list
+                         (ruleset "no-rewrite-history"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion)
+                                        (ruleset-rule 'non-fast-forward))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-creation"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~ALL")
+                           #:exclude '("refs/heads/backport-*" "refs/heads/nixos-*" "refs/heads/nixpkgs-*" "refs/heads/release-*" "refs/heads/staging-*" "refs/heads/wip-*" "refs/heads/revert-*" "refs/heads/wip-*/**/*" "refs/heads/revert-*/**/*" "refs/heads/dependabot/**/*" "refs/heads/gh-readonly-queue/**/*" "refs/heads/pr/**/*")
+                           #:rules (list
+                                        (ruleset-rule 'creation))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-creation-except-channel-updaters"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("refs/heads/nixos-*" "refs/heads/nixpkgs-*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'creation))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-creation-except-nixpkgs-ci"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("refs/heads/pr/**/*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'creation))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-creation-except-release-team"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("refs/heads/release-*" "refs/heads/staging-*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'creation))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-delete"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH" "refs/heads/release*" "refs/heads/staging*" "refs/heads/nixos-*" "refs/heads/nixpkgs-*" "refs/heads/haskell-updates" "refs/heads/r-updates" "refs/heads/python-updates")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'deletion))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-force-push"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH" "refs/heads/release*" "refs/heads/nixos-*" "refs/heads/nixpkgs-*" "refs/heads/haskell-updates" "refs/heads/staging*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'non-fast-forward))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "no-updates-except-channel-updaters"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("refs/heads/nixos-*" "refs/heads/nixpkgs-*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'update
+                                          #:update-allows-fetch-and-merge? #f))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "require-pull-request-except-release-team"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH" "refs/heads/release*")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'pull-request
+                                          #:required-approving-review-count 0
+                                          #:dismiss-stale-reviews-on-push? #f
+                                          #:require-code-owner-review? #f
+                                          #:require-last-push-approval? #f
+                                          #:required-review-thread-resolution? #f
+                                          #:require-extra-approval-for-unattributed-changes? #t
+                                          #:allowed-merge-methods '(merge squash rebase)
+                                          #:required-reviewers #()))
+                           #:bypass-actors (list
+                         ))
+                         (ruleset "required-status-checks"
+                           #:enforcement 'active
+                           #:target 'branch
+                           #:include '("~DEFAULT_BRANCH" "refs/heads/release*" "refs/heads/staging*" "refs/heads/haskell-updates")
+                           #:exclude '()
+                           #:rules (list
+                                        (ruleset-rule 'required-status-checks
+                                          #:checks #((("integration_id" . 15368) ("context" . "no PR failures")))
+                                          #:strict-required-status-checks-policy? #f
+                                          #:do-not-enforce-on-create? #t))
+                           #:bypass-actors (list
+                         )))))
